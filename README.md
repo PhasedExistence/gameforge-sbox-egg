@@ -1,5 +1,7 @@
 # GameForge s&box Egg
 
+> **Standalone eggs (GameForge by HostMyNet):** [`standalone/`](standalone/) has the newer eggs, Linux native and the Windows build under Wine, where each server installs s&box itself. Download them from the [latest release](https://github.com/PhasedExistence/gameforge-sbox-egg/releases/latest). Everything below is the original GameForge egg.
+
 This repository contains Pterodactyl and Pelican eggs and container build assets for running an s&box dedicated server with Wine on Linux.
 
 This is working in production. We use it to offer s&box server hosting: [Looking for a server?](https://gameforge.gg/games/sbox)
