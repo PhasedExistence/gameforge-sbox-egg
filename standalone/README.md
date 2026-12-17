@@ -27,6 +27,9 @@ image or egg.
 - **Running it:** server.cfg, commands after start, scheduled jobs (restarts, announcements, console commands) with
   restart warnings, a welcome message, network tick rate, asset download limits, direct connect (join by IP, lower
   ping), update behaviour, time zone.
+- **Lighter when empty:** after two minutes with nobody on, the frame rate drops from 60 to 30 (the first player brings it
+  back); worker threads follow the server's CPU limit; restarts and updates skip the chat countdown when nobody is on.
+  In our test an empty Sandbox server went from 12.6% to about 6% of a core and used ~0.5 GB less memory.
 - **Wipes:** change the Wipe ID to wipe the game's save data at the next start; a backup is kept.
 - **Remote control:** Source RCON on an extra port (password, lockout after wrong tries, every command logged).
 - **Console and Discord:** hide noisy console lines, network name, optional Discord event and chat-relay webhooks.
@@ -38,6 +41,13 @@ Each variable's description in the panel explains it.
   refreshed each start. Set any of them in Extra launch settings or `core/cfg/server.cfg`.
 - `.supervisor/players.log`: every join and leave (time, SteamID64, name).
 - `.supervisor/supervisor.log`: starts, stops, updates, crashes and what the panel variables did.
+
+## Licence
+The standalone eggs and the GameForge s&box images are licensed under the
+[PolyForm Noncommercial License 1.0.0](LICENSE): free for personal, hobby, educational and other non-commercial use.
+
+**Commercial use needs written permission.** That includes selling or renting servers that run these eggs or images,
+or building a hosting product on them. Ask at hearth@hostmynet.com.
 
 ## Images
 Built on every change and weekly (Ubuntu security updates, fresh SteamCMD). Dated tags, `linux-YYYYMMDD` and
