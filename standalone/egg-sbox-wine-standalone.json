@@ -113,6 +113,28 @@
             "sort": 7
         },
         {
+            "name": "Banned players",
+            "description": "SteamID64s kicked as soon as they connect (commas or spaces). Longer lists: .supervisor/bans.txt, one per line, # comments. Every join and leave is logged to .supervisor/players.log.",
+            "env_variable": "SBOX_BANS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:2000|regex:/^[0-9,; ]*$/",
+            "field_type": "text",
+            "sort": 8
+        },
+        {
+            "name": "Allowed players only",
+            "description": "If set, only these SteamID64s (and the admins above) can stay; everyone else is kicked on connect. Empty = anyone can join.",
+            "env_variable": "SBOX_ALLOWLIST",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:2000|regex:/^[0-9,; ]*$/",
+            "field_type": "text",
+            "sort": 9
+        },
+        {
             "name": "Game server token (GSLT)",
             "description": "Steam game server login token for a lasting server identity (steamcommunity.com/dev/managegameservers, app 590830). Optional.",
             "env_variable": "SBOX_GSLT",
@@ -121,7 +143,7 @@
             "user_editable": true,
             "rules": "nullable|string|max:64|regex:/^[A-Za-z0-9]*$/",
             "field_type": "text",
-            "sort": 8
+            "sort": 10
         },
         {
             "name": "Host scene",
@@ -132,7 +154,7 @@
             "user_editable": true,
             "rules": "nullable|string|max:128",
             "field_type": "text",
-            "sort": 9
+            "sort": 11
         },
         {
             "name": "Workshop collection",
@@ -142,7 +164,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:20|regex:/^[0-9]*$/",
-            "sort": 10,
+            "sort": 12,
             "field_type": "text"
         },
         {
@@ -154,7 +176,7 @@
             "user_editable": true,
             "rules": "nullable|string|max:2000|regex:/^[0-9 ,]*$/",
             "field_type": "text",
-            "sort": 11
+            "sort": 13
         },
         {
             "name": "Extra launch settings",
@@ -165,12 +187,12 @@
             "user_editable": true,
             "rules": "nullable|string|max:512",
             "field_type": "text",
-            "sort": 12
+            "sort": 14
         },
         {
             "user_viewable": true,
             "user_editable": true,
-            "sort": 13,
+            "sort": 15,
             "field_type": "text",
             "name": "Run server.cfg",
             "env_variable": "SBOX_SERVER_CFG",
@@ -187,7 +209,7 @@
             "user_editable": true,
             "rules": "nullable|string|max:1000",
             "field_type": "text",
-            "sort": 14
+            "sort": 16
         },
         {
             "name": "Scheduled jobs",
@@ -198,7 +220,51 @@
             "user_editable": true,
             "rules": "nullable|string|max:2000",
             "field_type": "text",
-            "sort": 15
+            "sort": 17
+        },
+        {
+            "name": "Welcome message",
+            "description": "Said in chat about 10 seconds after a player connects; {name} becomes their name, e.g. Welcome {name}! Rules: no griefing. Empty = off.",
+            "env_variable": "SBOX_WELCOME",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:200",
+            "field_type": "text",
+            "sort": 18
+        },
+        {
+            "name": "Restart warnings",
+            "description": "Minutes before a scheduled restart when players are warned in chat, e.g. 5 1. Empty = one warning 60 seconds before.",
+            "env_variable": "RESTART_WARN_MINUTES",
+            "default_value": "5 1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:40|regex:/^[0-9 ,]*$/",
+            "field_type": "text",
+            "sort": 19
+        },
+        {
+            "name": "Wipe ID",
+            "description": "Change this to anything new (e.g. a date) to wipe at the next start; the same value never wipes twice. Empty = never. The wiped folders are saved to .supervisor/wipe-backups/ first (newest 3 kept).",
+            "env_variable": "SBOX_WIPE_ID",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:64",
+            "field_type": "text",
+            "sort": 20
+        },
+        {
+            "name": "Wipe paths",
+            "description": "What a wipe deletes, inside data/ only, separated by spaces, e.g. data/facepunch/sandbox. Empty = the game's own save folder (data/<org>/<game>). Admin add-ons may keep bans there too.",
+            "env_variable": "SBOX_WIPE_PATHS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:500",
+            "field_type": "text",
+            "sort": 21
         },
         {
             "name": "Hide console lines",
@@ -209,12 +275,12 @@
             "user_editable": true,
             "rules": "nullable|string|max:300",
             "field_type": "text",
-            "sort": 16
+            "sort": 22
         },
         {
             "user_viewable": true,
             "user_editable": true,
-            "sort": 17,
+            "sort": 23,
             "field_type": "text",
             "name": "Network tick rate",
             "env_variable": "SBOX_TICKRATE",
@@ -231,7 +297,7 @@
             "user_editable": true,
             "rules": "nullable|integer|between:0,65536",
             "field_type": "text",
-            "sort": 18
+            "sort": 24
         },
         {
             "name": "Asset cache (MiB)",
@@ -242,7 +308,7 @@
             "user_editable": true,
             "rules": "nullable|integer|between:0,65536",
             "field_type": "text",
-            "sort": 19
+            "sort": 25
         },
         {
             "name": "Direct connect",
@@ -253,7 +319,7 @@
             "user_editable": true,
             "rules": "required|string|in:true,false",
             "field_type": "text",
-            "sort": 20
+            "sort": 26
         },
         {
             "name": "s&box branch",
@@ -264,7 +330,7 @@
             "user_editable": true,
             "rules": "required|string|in:public,staging",
             "field_type": "text",
-            "sort": 21
+            "sort": 27
         },
         {
             "name": "Steam account",
@@ -275,7 +341,7 @@
             "user_editable": true,
             "rules": "nullable|string|max:64",
             "field_type": "text",
-            "sort": 22
+            "sort": 28
         },
         {
             "name": "Steam password",
@@ -286,7 +352,7 @@
             "user_editable": true,
             "rules": "nullable|string|max:128",
             "field_type": "text",
-            "sort": 23
+            "sort": 29
         },
         {
             "name": "Steam Guard code",
@@ -297,7 +363,7 @@
             "user_editable": true,
             "rules": "nullable|string|max:16",
             "field_type": "text",
-            "sort": 24
+            "sort": 30
         },
         {
             "name": "Check all files on update",
@@ -308,7 +374,7 @@
             "user_editable": true,
             "rules": "required|string|in:true,false",
             "field_type": "text",
-            "sort": 25
+            "sort": 31
         },
         {
             "name": "Update on start",
@@ -319,7 +385,7 @@
             "user_editable": true,
             "rules": "required|string|in:true,false",
             "field_type": "text",
-            "sort": 26
+            "sort": 32
         },
         {
             "name": "Update check (seconds)",
@@ -330,7 +396,7 @@
             "user_editable": true,
             "rules": "required|integer|between:0,86400",
             "field_type": "text",
-            "sort": 27
+            "sort": 33
         },
         {
             "name": "Query port",
@@ -341,7 +407,7 @@
             "user_editable": true,
             "rules": "nullable|integer|between:1024,65535",
             "field_type": "text",
-            "sort": 28
+            "sort": 34
         },
         {
             "name": "Discord events webhook",
@@ -352,7 +418,7 @@
             "user_editable": true,
             "rules": "nullable|string|max:255|starts_with:https://discord.com/api/webhooks/",
             "field_type": "text",
-            "sort": 29
+            "sort": 35
         },
         {
             "name": "Discord chat relay webhook",
@@ -363,7 +429,7 @@
             "user_editable": true,
             "rules": "nullable|string|max:255|starts_with:https://discord.com/api/webhooks/",
             "field_type": "text",
-            "sort": 30
+            "sort": 36
         },
         {
             "name": "Discord name",
@@ -374,7 +440,7 @@
             "user_editable": true,
             "rules": "nullable|string|max:80",
             "field_type": "text",
-            "sort": 31
+            "sort": 37
         },
         {
             "name": "Network name",
@@ -385,7 +451,7 @@
             "user_editable": true,
             "rules": "nullable|string|max:40",
             "field_type": "text",
-            "sort": 32
+            "sort": 38
         },
         {
             "name": "In-game helper",
@@ -396,7 +462,7 @@
             "user_editable": true,
             "rules": "required|string|in:true,false",
             "field_type": "text",
-            "sort": 33
+            "sort": 39
         },
         {
             "name": "Time zone",
@@ -407,7 +473,7 @@
             "user_editable": true,
             "rules": "nullable|string|max:64",
             "field_type": "text",
-            "sort": 34
+            "sort": 40
         }
     ],
     "tags": [

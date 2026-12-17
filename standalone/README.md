@@ -22,11 +22,21 @@ image or egg.
 - **Game:** game or map, server name, max players, password, game server token, Workshop collection or items, host scene
   for menu-only games, s&box branch.
 - **Admins:** SteamID64s written to the engine's `config/users.json`, with the permissions you choose.
-- **Running it:** server.cfg, commands after start, scheduled jobs (restarts, announcements, console commands), network
-  tick rate, asset download limits, direct connect (join by IP, lower ping), update behaviour, time zone.
+- **Players:** banned players (kicked on connect; long lists in `.supervisor/bans.txt`) and an optional allowlist for
+  private servers.
+- **Running it:** server.cfg, commands after start, scheduled jobs (restarts, announcements, console commands) with
+  restart warnings, a welcome message, network tick rate, asset download limits, direct connect (join by IP, lower
+  ping), update behaviour, time zone.
+- **Wipes:** change the Wipe ID to wipe the game's save data at the next start; a backup is kept.
 - **Console and Discord:** hide noisy console lines, network name, optional Discord event and chat-relay webhooks.
 
 Each variable's description in the panel explains it.
+
+## Files the server writes for you
+- `.supervisor/game-settings.txt`: every setting and command the running game defines, with current values and help,
+  refreshed each start. Set any of them in Extra launch settings or `core/cfg/server.cfg`.
+- `.supervisor/players.log`: every join and leave (time, SteamID64, name).
+- `.supervisor/supervisor.log`: starts, stops, updates, crashes and what the panel variables did.
 
 ## Images
 Built on every change and weekly (Ubuntu security updates, fresh SteamCMD). Dated tags, `linux-YYYYMMDD` and
