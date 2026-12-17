@@ -43,8 +43,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|max:200|regex:/^(\\/home\\/container\\/[A-Za-z0-9_.\\/-]+\\.sbproj$)?[a-z0-9_.-]*$/",
-            "field_type": "text",
-            "sort": 1
+            "field_type": "text"
         },
         {
             "name": "Map",
@@ -54,8 +53,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:128",
-            "field_type": "text",
-            "sort": 2
+            "field_type": "text"
         },
         {
             "name": "Server name",
@@ -65,8 +63,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|max:120",
-            "field_type": "text",
-            "sort": 3
+            "field_type": "text"
         },
         {
             "name": "Max players",
@@ -76,8 +73,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|integer|between:1,256",
-            "field_type": "text",
-            "sort": 4
+            "field_type": "text"
         },
         {
             "name": "Password",
@@ -87,8 +83,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:64",
-            "field_type": "text",
-            "sort": 5
+            "field_type": "text"
         },
         {
             "name": "Admins",
@@ -98,8 +93,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:1000|regex:/^[0-9,; ]*$/",
-            "field_type": "text",
-            "sort": 6
+            "field_type": "text"
         },
         {
             "name": "Admin permissions",
@@ -109,8 +103,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:200|regex:/^[A-Za-z0-9_., -]*$/",
-            "field_type": "text",
-            "sort": 7
+            "field_type": "text"
         },
         {
             "name": "Banned players",
@@ -120,8 +113,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:2000|regex:/^[0-9,; ]*$/",
-            "field_type": "text",
-            "sort": 8
+            "field_type": "text"
         },
         {
             "name": "Allowed players only",
@@ -131,8 +123,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:2000|regex:/^[0-9,; ]*$/",
-            "field_type": "text",
-            "sort": 9
+            "field_type": "text"
         },
         {
             "name": "Game server token (GSLT)",
@@ -142,8 +133,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:64|regex:/^[A-Za-z0-9]*$/",
-            "field_type": "text",
-            "sort": 10
+            "field_type": "text"
         },
         {
             "name": "Host scene",
@@ -153,8 +143,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:128",
-            "field_type": "text",
-            "sort": 11
+            "field_type": "text"
         },
         {
             "name": "Workshop collection",
@@ -164,7 +153,6 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:20|regex:/^[0-9]*$/",
-            "sort": 12,
             "field_type": "text"
         },
         {
@@ -175,8 +163,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:2000|regex:/^[0-9 ,]*$/",
-            "field_type": "text",
-            "sort": 13
+            "field_type": "text"
         },
         {
             "name": "Extra launch settings",
@@ -186,13 +173,11 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:512",
-            "field_type": "text",
-            "sort": 14
+            "field_type": "text"
         },
         {
             "user_viewable": true,
             "user_editable": true,
-            "sort": 15,
             "field_type": "text",
             "name": "Run server.cfg",
             "env_variable": "SBOX_SERVER_CFG",
@@ -208,8 +193,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:1000",
-            "field_type": "text",
-            "sort": 16
+            "field_type": "text"
         },
         {
             "name": "Scheduled jobs",
@@ -219,8 +203,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:2000",
-            "field_type": "text",
-            "sort": 17
+            "field_type": "text"
         },
         {
             "name": "Welcome message",
@@ -230,8 +213,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:200",
-            "field_type": "text",
-            "sort": 18
+            "field_type": "text"
         },
         {
             "name": "Restart warnings",
@@ -241,8 +223,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:40|regex:/^[0-9 ,]*$/",
-            "field_type": "text",
-            "sort": 19
+            "field_type": "text"
         },
         {
             "name": "Wipe ID",
@@ -252,8 +233,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:64",
-            "field_type": "text",
-            "sort": 20
+            "field_type": "text"
         },
         {
             "name": "Wipe paths",
@@ -263,8 +243,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:500",
-            "field_type": "text",
-            "sort": 21
+            "field_type": "text"
         },
         {
             "name": "Hide console lines",
@@ -274,13 +253,11 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:300",
-            "field_type": "text",
-            "sort": 22
+            "field_type": "text"
         },
         {
             "user_viewable": true,
             "user_editable": true,
-            "sort": 23,
             "field_type": "text",
             "name": "Network tick rate",
             "env_variable": "SBOX_TICKRATE",
@@ -296,8 +273,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|integer|between:0,65536",
-            "field_type": "text",
-            "sort": 24
+            "field_type": "text"
         },
         {
             "name": "Asset cache (MiB)",
@@ -307,8 +283,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|integer|between:0,65536",
-            "field_type": "text",
-            "sort": 25
+            "field_type": "text"
         },
         {
             "name": "Idle frame cap",
@@ -318,8 +293,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|integer|between:0,59",
-            "field_type": "text",
-            "sort": 26
+            "field_type": "text"
         },
         {
             "name": "Idle after (seconds)",
@@ -329,8 +303,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|integer|between:10,86400",
-            "field_type": "text",
-            "sort": 27
+            "field_type": "text"
         },
         {
             "name": "Worker threads",
@@ -340,8 +313,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|max:4|regex:/^(auto)?[0-9]{0,3}$/",
-            "field_type": "text",
-            "sort": 28
+            "field_type": "text"
         },
         {
             "name": "Direct connect",
@@ -351,8 +323,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|in:true,false",
-            "field_type": "text",
-            "sort": 29
+            "field_type": "text"
         },
         {
             "name": "s&box branch",
@@ -362,8 +333,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|in:public,staging",
-            "field_type": "text",
-            "sort": 30
+            "field_type": "text"
         },
         {
             "name": "Steam account",
@@ -373,8 +343,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:64",
-            "field_type": "text",
-            "sort": 31
+            "field_type": "text"
         },
         {
             "name": "Steam password",
@@ -384,8 +353,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:128",
-            "field_type": "text",
-            "sort": 32
+            "field_type": "text"
         },
         {
             "name": "Steam Guard code",
@@ -395,8 +363,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:16",
-            "field_type": "text",
-            "sort": 33
+            "field_type": "text"
         },
         {
             "name": "Check all files on update",
@@ -406,8 +373,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|in:true,false",
-            "field_type": "text",
-            "sort": 34
+            "field_type": "text"
         },
         {
             "name": "Update on start",
@@ -417,8 +383,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|in:true,false",
-            "field_type": "text",
-            "sort": 35
+            "field_type": "text"
         },
         {
             "name": "Update check (seconds)",
@@ -428,8 +393,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|integer|between:0,86400",
-            "field_type": "text",
-            "sort": 36
+            "field_type": "text"
         },
         {
             "name": "Query port",
@@ -439,8 +403,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|integer|between:1024,65535",
-            "field_type": "text",
-            "sort": 37
+            "field_type": "text"
         },
         {
             "name": "RCON port",
@@ -450,8 +413,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|integer|between:1024,65535",
-            "field_type": "text",
-            "sort": 38
+            "field_type": "text"
         },
         {
             "name": "RCON password",
@@ -461,8 +423,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|min:8|max:128",
-            "field_type": "text",
-            "sort": 39
+            "field_type": "text"
         },
         {
             "name": "Discord events webhook",
@@ -472,8 +433,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:255|starts_with:https://discord.com/api/webhooks/",
-            "field_type": "text",
-            "sort": 40
+            "field_type": "text"
         },
         {
             "name": "Discord chat relay webhook",
@@ -483,8 +443,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:255|starts_with:https://discord.com/api/webhooks/",
-            "field_type": "text",
-            "sort": 41
+            "field_type": "text"
         },
         {
             "name": "Discord name",
@@ -494,8 +453,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:80",
-            "field_type": "text",
-            "sort": 42
+            "field_type": "text"
         },
         {
             "name": "Network name",
@@ -505,8 +463,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:40",
-            "field_type": "text",
-            "sort": 43
+            "field_type": "text"
         },
         {
             "name": "In-game helper",
@@ -516,8 +473,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|in:true,false",
-            "field_type": "text",
-            "sort": 44
+            "field_type": "text"
         },
         {
             "name": "Time zone",
@@ -527,8 +483,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:64",
-            "field_type": "text",
-            "sort": 45
+            "field_type": "text"
         }
     ],
     "tags": [
