@@ -28,6 +28,7 @@ image or egg.
   restart warnings, a welcome message, network tick rate, asset download limits, direct connect (join by IP, lower
   ping), update behaviour, time zone.
 - **Wipes:** change the Wipe ID to wipe the game's save data at the next start; a backup is kept.
+- **Remote control:** Source RCON on an extra port (password, lockout after wrong tries, every command logged).
 - **Console and Discord:** hide noisy console lines, network name, optional Discord event and chat-relay webhooks.
 
 Each variable's description in the panel explains it.

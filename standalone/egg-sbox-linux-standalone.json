@@ -410,6 +410,28 @@
             "sort": 34
         },
         {
+            "name": "RCON port",
+            "description": "Source RCON for tools like BattleMetrics, Discord bots or RCON apps: add an extra port (allocation) to the server and put its number here, with a password below. Empty = off. Every command is logged to .supervisor/rcon.log.",
+            "env_variable": "SBOX_RCON_PORT",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|integer|between:1024,65535",
+            "field_type": "text",
+            "sort": 35
+        },
+        {
+            "name": "RCON password",
+            "description": "At least 8 characters; RCON stays off without one. Five wrong tries from one address lock it out for 10 minutes.",
+            "env_variable": "SBOX_RCON_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|min:8|max:128",
+            "field_type": "text",
+            "sort": 36
+        },
+        {
             "name": "Discord events webhook",
             "description": "Optional: posts starts, crashes, updates and player joins to a Discord channel.",
             "env_variable": "DISCORD_WEBHOOK_URL",
@@ -418,7 +440,7 @@
             "user_editable": true,
             "rules": "nullable|string|max:255|starts_with:https://discord.com/api/webhooks/",
             "field_type": "text",
-            "sort": 35
+            "sort": 37
         },
         {
             "name": "Discord chat relay webhook",
@@ -429,7 +451,7 @@
             "user_editable": true,
             "rules": "nullable|string|max:255|starts_with:https://discord.com/api/webhooks/",
             "field_type": "text",
-            "sort": 36
+            "sort": 38
         },
         {
             "name": "Discord name",
@@ -440,7 +462,7 @@
             "user_editable": true,
             "rules": "nullable|string|max:80",
             "field_type": "text",
-            "sort": 37
+            "sort": 39
         },
         {
             "name": "Network name",
@@ -451,7 +473,7 @@
             "user_editable": true,
             "rules": "nullable|string|max:40",
             "field_type": "text",
-            "sort": 38
+            "sort": 40
         },
         {
             "name": "In-game helper",
@@ -462,7 +484,7 @@
             "user_editable": true,
             "rules": "required|string|in:true,false",
             "field_type": "text",
-            "sort": 39
+            "sort": 41
         },
         {
             "name": "Time zone",
@@ -473,7 +495,7 @@
             "user_editable": true,
             "rules": "nullable|string|max:64",
             "field_type": "text",
-            "sort": 40
+            "sort": 42
         }
     ],
     "tags": [
