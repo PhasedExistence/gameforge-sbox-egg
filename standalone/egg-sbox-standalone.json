@@ -1,0 +1,716 @@
+{
+    "_comment": "GameForge s&box egg by HostMyNet (standalone SteamCMD install, Linux native or Windows build under Wine: pick the image on the Startup page). Generated from egg-sbox-linux-standalone.json by tools/make-combined-egg.py. PTDL_v2: imports into Pterodactyl and Pelican.",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": "https://github.com/PhasedExistence/gameforge-sbox-egg/releases/latest/download/egg-sbox-standalone.json"
+    },
+    "exported_at": "2026-12-14T10:42:14+00:00",
+    "name": "s&box",
+    "author": "hearth@hostmynet.com",
+    "description": "s&box dedicated server. Pick the build on the server's Startup page (Docker image): Linux native (recommended: installs anonymously, no Steam account needed) or Windows build under Wine (for games that misbehave on Linux; needs a Steam account that has claimed s&box, about twice the idle CPU). The server installs and updates itself with SteamCMD. Supervisor: crash restarts and crash reports, update countdowns, lobby hosting for menu-only games, panel commands (type !help in the console), error and lag watch, optional Discord alerts, remote MCP for AI agents, deploy from GitHub. Give the server two allocations: the game port and the next port up (query).",
+    "features": [
+        "steam_disk_space",
+        "pid_limit"
+    ],
+    "docker_images": {
+        "Linux native (recommended)": "ghcr.io/phasedexistence/sbox-server:linux",
+        "Windows build under Wine (needs a Steam account)": "ghcr.io/phasedexistence/sbox-server:wine"
+    },
+    "file_denylist": [
+        "Steam/config/config.vdf",
+        ".supervisor/steam-config/config.vdf",
+        ".steamcmd/config/config.vdf"
+    ],
+    "startup": "/usr/local/bin/ptero-entrypoint.sh",
+    "config": {
+        "files": "{}",
+        "startup": "{\r\n    \"done\": \"Server started\"\r\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/bash\n# s&box downloads on the server's first start (SteamCMD), so the console shows the progress. This only prepares the folder.\nset -e\nmkdir -p /mnt/server/.supervisor /mnt/server/core/cfg /mnt/server/config\n[ -f /mnt/server/config/users.json ] || echo \"[]\" > /mnt/server/config/users.json   # admins (see README)\n[ -f /mnt/server/core/cfg/server.cfg ] || : > /mnt/server/core/cfg/server.cfg   # run at every boot (+exec server)\ncat > /mnt/server/README-sbox.txt <<'EOF'\ns&box dedicated server (Linux native or Windows build under Wine), GameForge egg.\n- First start: SteamCMD downloads the server (several GB), anonymously unless STEAM_USER is set (s&box is free to\n  play). If Steam refuses an anonymous install, set STEAM_USER / STEAM_PASS (+ STEAM_AUTH for Steam Guard); after one\n  good sign-in SteamCMD keeps a token here, so the password/code aren't needed for updates.\n- Updates: checked every UPDATE_CHECK_SECONDS; players get 10/5/1 minute warnings, then the server updates and restarts.\n- Menu-only games: set \"Host scene\" (e.g. scenes/main.scene, or \"auto\") so the server opens a lobby after loading.\n- Settings file: core/cfg/server.cfg, one console command per line, run at every boot (\"Run server.cfg\" turns it off).\n- Extra launch settings: one per line in .supervisor/extra-args.txt.\n- Admins: config/users.json, e.g. [{\"SteamId\": \"7656119...\", \"Claims\": [\"kick\"], \"Name\": \"me\"}]. Claims are defined by\n  each game (it asks Connection.HasPermission); the file is reloaded when you save it. Scheduled jobs: .supervisor/schedule.txt.\n- Logs: .supervisor/server.log (game), .supervisor/supervisor.log (restarts, updates).\nEOF\necho \"install done: the server downloads s&box on its first start\"\n",
+            "container": "debian:bookworm-slim",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Game",
+            "description": "Package ident of the game to host, e.g. facepunch.sandbox (sbox.game/<org>/<game>). Or a local project you uploaded: /home/container/<folder>/<name>.sbproj (players receive its code). Ignored while a Git repository is set (the project from GitHub runs instead).",
+            "env_variable": "SBOX_GAME",
+            "default_value": "facepunch.sandbox",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:200|regex:/^(\\/home\\/container\\/[A-Za-z0-9_.\\/-]+\\.sbproj$)?[a-z0-9_.-]*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Server type preset",
+            "description": "Fills in settings you left at their default for a kind of server (anything you changed wins; the console shows what it set). custom: nothing. public: GitHub updates restart only when the server is empty. private: no status page, warns when neither Password nor Allowed players is set. dev: Dev mode on, stalls from 100 ms reported, no idle throttling, GitHub checked every 2 min. event: nothing changes under the players: no s&box updates and GitHub updates wait for !git apply.",
+            "env_variable": "SBOX_PRESET",
+            "default_value": "custom",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:custom,public,private,dev,event",
+            "field_type": "text"
+        },
+        {
+            "name": "Dev mode (local projects)",
+            "description": "For a game you uploaded (.sbproj, see Game): players can join it before it's published (they get its code and missing files from this server), and code you edit on the server hotloads on the server and on players already in it, without a restart. Server-only code is never sent to players. For testing your own project; leave off for packages from sbox.game. A file dev-mode.txt in the server folder also turns it on.",
+            "env_variable": "SBOX_DEV_MODE",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Git repository",
+            "description": "Run a game straight from GitHub: owner/repo or an https address (GitHub, GitLab, Gitea... for branches). Empty = off (the Game setting is used). The server keeps its own copy in .git-deploy (not in panel backups) and updates it at every start; !git in the console shows and controls it.",
+            "env_variable": "GIT_REPO",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:200|regex:/^((https:\\/\\/[A-Za-z0-9.-]+\\/)?[A-Za-z0-9_.\\/-]+)?$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Git mode",
+            "description": "branch: run the source of a branch (the editor-style project; Dev mode can hotload it). release: run a GitHub Release's zip (e.g. a compiled, ready build your CI attaches): GitHub only. Releases are free on GitHub, files up to 2 GB.",
+            "env_variable": "GIT_MODE",
+            "default_value": "branch",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:branch,release",
+            "field_type": "text"
+        },
+        {
+            "name": "Git branch / release",
+            "description": "Branch mode: the branch to follow (default main), e.g. a separate 'server' branch you push ready builds to. Release mode: latest (newest non-pre-release) or one release tag.",
+            "env_variable": "GIT_REF",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:100|regex:/^[A-Za-z0-9_.\\/-]*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Git project file",
+            "description": "Path of the .sbproj inside the repository or release zip, e.g. game/mygame.sbproj. Empty = found automatically when there is exactly one.",
+            "env_variable": "GIT_PROJECT",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:200|regex:/^([A-Za-z0-9_ .\\/-]+\\.sbproj)?$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Git release file",
+            "description": "Release mode: which file of the release to use (wildcards allowed), e.g. *.zip or server-*.tar.gz; source = the release tag's source code (no file attached).",
+            "env_variable": "GIT_ASSET",
+            "default_value": "*.zip",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:100|regex:/^[A-Za-z0-9_.*?-]*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Git token",
+            "description": "Private repositories only: a GitHub fine-grained token with read-only access to Contents of just this repository (github.com/settings/personal-access-tokens). It never appears in logs, files or commands. Anyone who can see this server's settings can see it, so give it nothing else.",
+            "env_variable": "GIT_TOKEN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255|regex:/^[A-Za-z0-9_]*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Git apply",
+            "description": "When a new push or release goes live. restart: right away (players get the restart warnings; Dev mode hotloads code instead). when-empty: restart once nobody is on. next-restart: downloaded now, live at the next restart (scheduled, manual or crash). scheduled: live at Git apply time each day. manual: only when you type !git apply (or !git apply at 22:00). !git pause holds everything back in any mode.",
+            "env_variable": "GIT_APPLY",
+            "default_value": "restart",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:restart,when-empty,next-restart,scheduled,manual",
+            "field_type": "text"
+        },
+        {
+            "name": "Git apply time",
+            "description": "For Git apply = scheduled: the time of day (24 h, server time zone) a waiting update goes live.",
+            "env_variable": "GIT_APPLY_TIME",
+            "default_value": "04:00",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:5|regex:/^([0-2]?[0-9]:[0-5][0-9])?$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Git check (minutes)",
+            "description": "Look for new pushes/releases every this many minutes. 0 = only at start, on !git check / !git pull, and on push when the webhook is set up (instant, recommended).",
+            "env_variable": "GIT_CHECK_MINUTES",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:0,1440",
+            "field_type": "text"
+        },
+        {
+            "name": "Git webhook secret",
+            "description": "Deploy on push: in the GitHub repository, Settings > Webhooks > Add webhook, Payload URL http://<server ip>:<Web port>/github, content type application/json, this same secret (at least 16 characters), events: push (branch mode) or releases (release mode). Unsigned or wrongly signed calls are ignored.",
+            "env_variable": "GIT_WEBHOOK_SECRET",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|min:16|max:128|regex:/^[A-Za-z0-9_.~+=\\/-]*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Map",
+            "description": "Map package ident, for games that take one. Leave empty for the game's default.",
+            "env_variable": "SBOX_MAP",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:128",
+            "field_type": "text"
+        },
+        {
+            "name": "Server name",
+            "description": "Name in the server list (Steam limits it to 63 bytes).",
+            "env_variable": "SBOX_HOSTNAME",
+            "default_value": "My s&box server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:120",
+            "field_type": "text"
+        },
+        {
+            "name": "Max players",
+            "description": "Player limit for the server (maxplayers). Works for every game: it replaces the game's own limit. Empty = the game's limit.",
+            "env_variable": "SBOX_MAXPLAYERS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|integer|between:1,256",
+            "field_type": "text"
+        },
+        {
+            "name": "Password",
+            "description": "Players need this to join. Leave empty for an open server.",
+            "env_variable": "SBOX_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:64",
+            "field_type": "text"
+        },
+        {
+            "name": "Admins",
+            "description": "SteamID64s of this server's admins (commas or spaces), written to config/users.json, the engine's permission file. Removing an ID here removes it there; entries added to the file by hand are kept. Games decide what each permission allows.",
+            "env_variable": "SBOX_ADMINS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:1000|regex:/^[0-9,; ]*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Admin permissions",
+            "description": "Permissions (claims) the admins above get, separated by spaces, e.g. admin kick ban restart. Some games define their own.",
+            "env_variable": "SBOX_ADMIN_CLAIMS",
+            "default_value": "admin kick ban restart",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:200|regex:/^[A-Za-z0-9_., -]*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Banned players",
+            "description": "SteamID64s kicked as soon as they connect (commas or spaces). Longer lists: .supervisor/bans.txt, one per line, # comments. Every join and leave is logged to .supervisor/players.log.",
+            "env_variable": "SBOX_BANS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:2000|regex:/^[0-9,; ]*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Allowed players only",
+            "description": "If set, only these SteamID64s (and the admins above) can stay; everyone else is kicked on connect. Empty = anyone can join.",
+            "env_variable": "SBOX_ALLOWLIST",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:2000|regex:/^[0-9,; ]*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Game server token (GSLT)",
+            "description": "Steam game server login token for a lasting server identity (steamcommunity.com/dev/managegameservers, app 590830). Optional.",
+            "env_variable": "SBOX_GSLT",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:64|regex:/^[A-Za-z0-9]*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Host scene",
+            "description": "For games that only host from their menu: a scene to load once the game has loaded (e.g. scenes/main.scene), or 'auto' to find the game's own. Leave empty otherwise.",
+            "env_variable": "SBOX_HOST_SCENE",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:128",
+            "field_type": "text"
+        },
+        {
+            "name": "Workshop collection",
+            "description": "Steam Workshop collection ID whose items the server mounts (host_workshop_collection). Optional.",
+            "env_variable": "SBOX_WORKSHOP_COLLECTION",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:20|regex:/^[0-9]*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Workshop items",
+            "env_variable": "SBOX_WORKSHOP_ITEMS",
+            "description": "Steam Workshop item IDs the server installs before the game loads (add-ons, maps, or the game itself), separated by commas or spaces. Written to config/workshop.json at every start. Empty = the file is left as it is (you can edit it in the file manager).",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:2000|regex:/^[0-9 ,]*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Extra launch settings",
+            "description": "Extra launch settings, added as-is, e.g. +sv_cheats 0. Quotes work; nothing here runs as a command. More, one per line: .supervisor/extra-args.txt. Settings file: core/cfg/server.cfg (run at boot).",
+            "env_variable": "SBOX_ARGS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:512",
+            "field_type": "text"
+        },
+        {
+            "user_viewable": true,
+            "user_editable": true,
+            "field_type": "text",
+            "name": "Run server.cfg",
+            "env_variable": "SBOX_SERVER_CFG",
+            "default_value": "true",
+            "description": "true runs core/cfg/server.cfg (one console command per line) at every start; false skips it.",
+            "rules": "required|string|in:true,false"
+        },
+        {
+            "name": "Commands after start",
+            "description": "Console commands run once the server is up and the lobby is open, after every start, separated by ; e.g. sv_cheats 0; say Server restarted. server.cfg runs earlier, while the game loads.",
+            "env_variable": "SBOX_POST_START",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:1000",
+            "field_type": "text"
+        },
+        {
+            "name": "Startup C# scripts",
+            "description": "true: every .cs file in the scripts folder runs after each game load, in name order (01-a.cs, 02-b.cs). Each file is a C# method body run in the live game, like the !cs console command; what it returns shows in the console. Names starting with _ are skipped. The folder and an example (_example.cs) are made on first start.",
+            "env_variable": "SBOX_STARTUP_SCRIPTS",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Console C#",
+            "description": "true: the panel console's !cs command (and !mcp call run_csharp) can run C# in the live game. Anyone with console access to this server can then change the running game; false turns those two off. Other ! commands stay on.",
+            "env_variable": "SBOX_CONSOLE_CSHARP",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Scheduled jobs",
+            "description": "Repeating jobs, separated by |. Times in UTC. Examples: @daily restart nightly restart | @every 30m say Join our Discord! | 0 */6 * * * console sv_cheats 0. Actions: say, console, restart. More jobs: .supervisor/schedule.txt.",
+            "env_variable": "SBOX_SCHEDULE",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:2000",
+            "field_type": "text"
+        },
+        {
+            "name": "Welcome message",
+            "description": "Said in chat about 10 seconds after a player connects; {name} becomes their name, e.g. Welcome {name}! Rules: no griefing. Empty = off.",
+            "env_variable": "SBOX_WELCOME",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:200",
+            "field_type": "text"
+        },
+        {
+            "name": "Restart warnings",
+            "description": "Minutes before a scheduled restart when players are warned in chat, e.g. 5 1. An empty server restarts at once. Empty = one warning 60 seconds before.",
+            "env_variable": "RESTART_WARN_MINUTES",
+            "default_value": "5 1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:40|regex:/^[0-9 ,]*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Wipe ID",
+            "description": "Change this to anything new (e.g. a date) to wipe at the next start; the same value never wipes twice. Empty = never. The wiped folders are saved to .supervisor/wipe-backups/ first (newest 3 kept).",
+            "env_variable": "SBOX_WIPE_ID",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:64",
+            "field_type": "text"
+        },
+        {
+            "name": "Wipe paths",
+            "description": "What a wipe deletes, inside data/ only, separated by spaces, e.g. data/facepunch/sandbox. Empty = the game's own save folder (data/<org>/<game>). Admin add-ons may keep bans there too.",
+            "env_variable": "SBOX_WIPE_PATHS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:500",
+            "field_type": "text"
+        },
+        {
+            "name": "Hide console lines",
+            "description": "Lines matching this pattern (extended regex) are hidden from the panel console only; the log keeps them. e.g. Shader|Texture compiled",
+            "env_variable": "SBOX_CONSOLE_FILTER",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:300",
+            "field_type": "text"
+        },
+        {
+            "name": "Error watch",
+            "description": "true: warnings and errors the game logs are collected by kind (exceptions, code, missing assets, network...) with counts: !errors in the panel console, full text and stack traces in .supervisor/errors.log, an hourly summary there, and new errors to Discord when a webhook is set.",
+            "env_variable": "SBOX_ERROR_WATCH",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Lag watch",
+            "description": "true: the time of every server frame is measured in the game (a dedicated server has no frame stats of its own): !lag and !perf show fps and slow frames, stalls go to .supervisor/lag.log, and repeated stalls (3 in a minute, or slow frames for 30 s with players on) record a 5 s profiler capture naming the slowest code, at most every 15 min.",
+            "env_variable": "SBOX_LAG_WATCH",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Lag threshold (ms)",
+            "description": "A server frame taking at least this long counts as a stall for the lag watch. 250 = a quarter-second freeze players notice. A normal frame is about 17 ms (33 ms while the idle saver caps an empty server).",
+            "env_variable": "SBOX_LAG_MS",
+            "default_value": "250",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:50,10000",
+            "field_type": "text"
+        },
+        {
+            "user_viewable": true,
+            "user_editable": true,
+            "field_type": "text",
+            "name": "Network tick rate",
+            "env_variable": "SBOX_TICKRATE",
+            "default_value": "",
+            "description": "Network updates per second the server sends (net_update_rate, 1-500). Empty = s&box default (30). Higher is smoother for fast games but costs CPU and bandwidth for every player.",
+            "rules": "nullable|integer|between:1,500"
+        },
+        {
+            "name": "Download upload limit (KiB/s)",
+            "description": "How fast the server may send files to joining players, all of them together (net_server_download_rate): a local project's assets and code, or anything a player is missing. Empty = s&box default (8192, about 8 MB/s); 0 = no limit. Players joining by IP (Direct connect) get it; joins through Steam's relay stay near 1.2 MB/s each. Games published on sbox.game download from Steam instead.",
+            "env_variable": "SBOX_DOWNLOAD_RATE",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|integer|between:0,1048576",
+            "field_type": "text"
+        },
+        {
+            "name": "Send rate per player (KiB/s)",
+            "description": "How fast the server sends to each player's connection (net_send_rate). Empty = s&box default (5120). Higher speeds up file downloads for players joining by IP (20480 measured 8 MB/s); Steam doesn't measure the link, so on a slow path a high rate only loses packets.",
+            "env_variable": "SBOX_SEND_RATE",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|integer|between:64,1048576",
+            "field_type": "text"
+        },
+        {
+            "name": "Idle frame cap",
+            "description": "Frames per second while nobody is connected (the server otherwise runs 60 all the time). 30 cuts an empty server's CPU use a lot; 20 is the lowest (below that, joining can fail). 0 = off. The first player brings full speed back.",
+            "env_variable": "SBOX_IDLE_FPS",
+            "default_value": "30",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:0,59",
+            "field_type": "text"
+        },
+        {
+            "name": "Idle after (seconds)",
+            "description": "How long the server must be empty before the idle frame cap starts.",
+            "env_variable": "SBOX_IDLE_AFTER",
+            "default_value": "120",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:10,86400",
+            "field_type": "text"
+        },
+        {
+            "name": "Worker threads",
+            "description": "auto (recommended) sizes the engine's worker threads to this server's CPU limit; without it the engine starts one per core of the whole machine. In our test: half the threads, ~0.5 GB less memory and a quarter less idle CPU. A number sets it yourself; 0 = the engine's default.",
+            "env_variable": "SBOX_THREADS",
+            "default_value": "auto",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:4|regex:/^(auto)?[0-9]{0,3}$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Direct connect",
+            "description": "true lets players join by IP:port without Steam's relay (net_hide_address 0): lower ping (17 ms vs 34 ms in our test). The relay hides the server's IP; direct connect shows it.",
+            "env_variable": "SBOX_DIRECT_CONNECT",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "s&box branch",
+            "description": "public, or staging for Facepunch's test builds.",
+            "env_variable": "SBOX_BRANCH",
+            "default_value": "public",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:public,staging",
+            "field_type": "text"
+        },
+        {
+            "name": "Steam account",
+            "description": "Linux native: leave empty (installs anonymously). Windows build under Wine: needed, because Steam doesn't install the Windows build anonymously; any Steam account that has claimed s&box (free) works, one without Steam Guard is easiest.",
+            "env_variable": "STEAM_USER",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:64",
+            "field_type": "text"
+        },
+        {
+            "name": "Steam password",
+            "description": "Only with STEAM_USER, and only until the first good sign-in; SteamCMD then keeps a login token in the server folder.",
+            "env_variable": "STEAM_PASS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:128",
+            "field_type": "text"
+        },
+        {
+            "name": "Steam Guard code",
+            "description": "Only if the account uses Steam Guard: the current code, then restart within about 30 s (mobile) or use the e-mailed code.",
+            "env_variable": "STEAM_AUTH",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:16",
+            "field_type": "text"
+        },
+        {
+            "name": "Check all files on update",
+            "description": "true makes SteamCMD verify every file on each update (slower; fixes damaged installs).",
+            "env_variable": "STEAM_VALIDATE",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Update on start",
+            "description": "Check for an s&box update every time the server starts.",
+            "env_variable": "UPDATE_ON_START",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Update check (seconds)",
+            "description": "How often a running server checks Steam for a new s&box build (0 = never). Players get 10/5/1 minute warnings.",
+            "env_variable": "UPDATE_CHECK_SECONDS",
+            "default_value": "300",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:0,86400",
+            "field_type": "text"
+        },
+        {
+            "name": "Query port",
+            "description": "Server-list query port. Empty = game port + 1 (give the server that allocation too).",
+            "env_variable": "SBOX_QUERY_PORT",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|integer|between:1024,65535",
+            "field_type": "text"
+        },
+        {
+            "name": "RCON port",
+            "description": "Source RCON for tools like BattleMetrics, Discord bots or RCON apps: add an extra port (allocation) to the server and put its number here, with a password below. Empty = off. Every command is logged to .supervisor/rcon.log.",
+            "env_variable": "SBOX_RCON_PORT",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|integer|between:1024,65535",
+            "field_type": "text"
+        },
+        {
+            "name": "RCON password",
+            "description": "At least 8 characters; RCON stays off without one. Five wrong tries from one address lock it out for 10 minutes.",
+            "env_variable": "SBOX_RCON_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|min:8|max:128",
+            "field_type": "text"
+        },
+        {
+            "name": "Web port",
+            "description": "An extra allocation's port for the server's small web endpoint: the read-only status page (http://<server ip>:<port>/ and JSON at /status, for your website or Discord bot), the MCP endpoint for AI agents (/mcp, needs the MCP token) and the GitHub webhook (/github). Empty = off. Must differ from the game, query and RCON ports.",
+            "env_variable": "SBOX_WEB_PORT",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|integer|between:1024,65535",
+            "field_type": "text"
+        },
+        {
+            "name": "Status page",
+            "description": "true: the Web port shows a read-only status page: name, online/offline, game, map, player count, s&box version, uptime. No player names, addresses or settings. false: only /mcp and /github answer.",
+            "env_variable": "SBOX_STATUS_PAGE",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "MCP token",
+            "description": "Turns on /mcp on the Web port. Secret the AI agent must send (Authorization: Bearer <token>). At least 24 characters: use a password generator. Anyone with it gets the access level below; change it here to cut everyone off. Wrong tokens are logged in .supervisor/mcp-access.log and answered slowly.",
+            "env_variable": "SBOX_MCP_TOKEN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|min:24|max:128|regex:/^[A-Za-z0-9_.~+=\\/-]*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "MCP access",
+            "description": "What the AI agent may do. read: status, console output, all performance and profiler tools (changes nothing). console: read + console commands (can kick, change settings, quit the server). full: everything, including running C# in the live game.",
+            "env_variable": "SBOX_MCP_ACCESS",
+            "default_value": "read",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:read,console,full",
+            "field_type": "text"
+        },
+        {
+            "name": "Discord events webhook",
+            "description": "Optional: posts starts, crashes, updates and player joins to a Discord channel.",
+            "env_variable": "DISCORD_WEBHOOK_URL",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255|starts_with:https://discord.com/api/webhooks/",
+            "field_type": "text"
+        },
+        {
+            "name": "Discord chat relay webhook",
+            "description": "Optional: copies in-game chat to a Discord channel (needs the in-game helper).",
+            "env_variable": "CHAT_RELAY_WEBHOOK_URL",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255|starts_with:https://discord.com/api/webhooks/",
+            "field_type": "text"
+        },
+        {
+            "name": "Discord name",
+            "description": "Name the server posts under in Discord.",
+            "env_variable": "DISCORD_USERNAME",
+            "default_value": "s&box server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:80",
+            "field_type": "text"
+        },
+        {
+            "name": "Discord alerts",
+            "description": "true: with a Discord webhook set, new errors and lag reports (with the slowest code from the profiler) are posted there, batched, at most every 10 minutes.",
+            "env_variable": "SBOX_ALERTS",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Network name",
+            "description": "Your community or host name, used in ban messages, the default server name and Discord footers, and players can't take it as their name.",
+            "env_variable": "SBOX_NETWORK_NAME",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:40",
+            "field_type": "text"
+        },
+        {
+            "name": "In-game helper",
+            "description": "true adds the in-game helper (status, chat relay, bans and mutes from .supervisor files, anti-cheat flags).",
+            "env_variable": "BRIDGE_ENABLED",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Time zone",
+            "description": "Time zone for the game's own clock and logs, e.g. America/Toronto. Scheduled jobs use UTC.",
+            "env_variable": "SERVER_TZ",
+            "default_value": "UTC",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:64",
+            "field_type": "text"
+        }
+    ],
+    "tags": [
+        "linux",
+        "s&box",
+        "steamcmd",
+        "wine"
+    ]
+}

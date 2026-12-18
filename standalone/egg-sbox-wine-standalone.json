@@ -37,12 +37,22 @@
     "variables": [
         {
             "name": "Game",
-            "description": "Package ident of the game to host, e.g. facepunch.sandbox (sbox.game/<org>/<game>). Or a local project you uploaded: /home/container/<folder>/<name>.sbproj (players receive its code).",
+            "description": "Package ident of the game to host, e.g. facepunch.sandbox (sbox.game/<org>/<game>). Or a local project you uploaded: /home/container/<folder>/<name>.sbproj (players receive its code). Ignored while a Git repository is set (the project from GitHub runs instead).",
             "env_variable": "SBOX_GAME",
             "default_value": "facepunch.sandbox",
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|max:200|regex:/^(\\/home\\/container\\/[A-Za-z0-9_.\\/-]+\\.sbproj$)?[a-z0-9_.-]*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Server type preset",
+            "description": "Fills in settings you left at their default for a kind of server (anything you changed wins; the console shows what it set). custom: nothing. public: GitHub updates restart only when the server is empty. private: no status page, warns when neither Password nor Allowed players is set. dev: Dev mode on, stalls from 100 ms reported, no idle throttling, GitHub checked every 2 min. event: nothing changes under the players: no s&box updates and GitHub updates wait for !git apply.",
+            "env_variable": "SBOX_PRESET",
+            "default_value": "custom",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:custom,public,private,dev,event",
             "field_type": "text"
         },
         {
@@ -53,6 +63,106 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Git repository",
+            "description": "Run a game straight from GitHub: owner/repo or an https address (GitHub, GitLab, Gitea... for branches). Empty = off (the Game setting is used). The server keeps its own copy in .git-deploy (not in panel backups) and updates it at every start; !git in the console shows and controls it.",
+            "env_variable": "GIT_REPO",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:200|regex:/^((https:\\/\\/[A-Za-z0-9.-]+\\/)?[A-Za-z0-9_.\\/-]+)?$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Git mode",
+            "description": "branch: run the source of a branch (the editor-style project; Dev mode can hotload it). release: run a GitHub Release's zip (e.g. a compiled, ready build your CI attaches): GitHub only. Releases are free on GitHub, files up to 2 GB.",
+            "env_variable": "GIT_MODE",
+            "default_value": "branch",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:branch,release",
+            "field_type": "text"
+        },
+        {
+            "name": "Git branch / release",
+            "description": "Branch mode: the branch to follow (default main), e.g. a separate 'server' branch you push ready builds to. Release mode: latest (newest non-pre-release) or one release tag.",
+            "env_variable": "GIT_REF",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:100|regex:/^[A-Za-z0-9_.\\/-]*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Git project file",
+            "description": "Path of the .sbproj inside the repository or release zip, e.g. game/mygame.sbproj. Empty = found automatically when there is exactly one.",
+            "env_variable": "GIT_PROJECT",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:200|regex:/^([A-Za-z0-9_ .\\/-]+\\.sbproj)?$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Git release file",
+            "description": "Release mode: which file of the release to use (wildcards allowed), e.g. *.zip or server-*.tar.gz; source = the release tag's source code (no file attached).",
+            "env_variable": "GIT_ASSET",
+            "default_value": "*.zip",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:100|regex:/^[A-Za-z0-9_.*?-]*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Git token",
+            "description": "Private repositories only: a GitHub fine-grained token with read-only access to Contents of just this repository (github.com/settings/personal-access-tokens). It never appears in logs, files or commands. Anyone who can see this server's settings can see it, so give it nothing else.",
+            "env_variable": "GIT_TOKEN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255|regex:/^[A-Za-z0-9_]*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Git apply",
+            "description": "When a new push or release goes live. restart: right away (players get the restart warnings; Dev mode hotloads code instead). when-empty: restart once nobody is on. next-restart: downloaded now, live at the next restart (scheduled, manual or crash). scheduled: live at Git apply time each day. manual: only when you type !git apply (or !git apply at 22:00). !git pause holds everything back in any mode.",
+            "env_variable": "GIT_APPLY",
+            "default_value": "restart",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:restart,when-empty,next-restart,scheduled,manual",
+            "field_type": "text"
+        },
+        {
+            "name": "Git apply time",
+            "description": "For Git apply = scheduled: the time of day (24 h, server time zone) a waiting update goes live.",
+            "env_variable": "GIT_APPLY_TIME",
+            "default_value": "04:00",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:5|regex:/^([0-2]?[0-9]:[0-5][0-9])?$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Git check (minutes)",
+            "description": "Look for new pushes/releases every this many minutes. 0 = only at start, on !git check / !git pull, and on push when the webhook is set up (instant, recommended).",
+            "env_variable": "GIT_CHECK_MINUTES",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:0,1440",
+            "field_type": "text"
+        },
+        {
+            "name": "Git webhook secret",
+            "description": "Deploy on push: in the GitHub repository, Settings > Webhooks > Add webhook, Payload URL http://<server ip>:<Web port>/github, content type application/json, this same secret (at least 16 characters), events: push (branch mode) or releases (release mode). Unsigned or wrongly signed calls are ignored.",
+            "env_variable": "GIT_WEBHOOK_SECRET",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|min:16|max:128|regex:/^[A-Za-z0-9_.~+=\\/-]*$/",
             "field_type": "text"
         },
         {
@@ -486,9 +596,9 @@
             "field_type": "text"
         },
         {
-            "name": "MCP port (AI agents)",
-            "description": "Lets an AI agent (Claude Code, other MCP clients) watch and manage this server over the network: give the server an extra allocation and put its port here, and set an MCP token. URL: http://<server ip>:<this port>/mcp with the header Authorization: Bearer <MCP token>. Empty = off. Must differ from the game, query and RCON ports.",
-            "env_variable": "SBOX_MCP_PORT",
+            "name": "Web port",
+            "description": "An extra allocation's port for the server's small web endpoint: the read-only status page (http://<server ip>:<port>/ and JSON at /status, for your website or Discord bot), the MCP endpoint for AI agents (/mcp, needs the MCP token) and the GitHub webhook (/github). Empty = off. Must differ from the game, query and RCON ports.",
+            "env_variable": "SBOX_WEB_PORT",
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
@@ -496,8 +606,18 @@
             "field_type": "text"
         },
         {
+            "name": "Status page",
+            "description": "true: the Web port shows a read-only status page: name, online/offline, game, map, player count, s&box version, uptime. No player names, addresses or settings. false: only /mcp and /github answer.",
+            "env_variable": "SBOX_STATUS_PAGE",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
             "name": "MCP token",
-            "description": "Secret the AI agent must send (Authorization: Bearer <token>). At least 24 characters: use a password generator. Anyone with it gets the access level below; change it here to cut everyone off. Wrong tokens are logged in .supervisor/mcp-access.log and answered slowly.",
+            "description": "Turns on /mcp on the Web port. Secret the AI agent must send (Authorization: Bearer <token>). At least 24 characters: use a password generator. Anyone with it gets the access level below; change it here to cut everyone off. Wrong tokens are logged in .supervisor/mcp-access.log and answered slowly.",
             "env_variable": "SBOX_MCP_TOKEN",
             "default_value": "",
             "user_viewable": true,

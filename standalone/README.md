@@ -5,6 +5,7 @@ with SteamCMD. The older Wine egg with a baked-in server is in the rest of this 
 
 | Egg | Image | When to use it |
 |---|---|---|
+| `egg-sbox-standalone.json`: s&box (recommended) | either, picked in the Startup tab's image dropdown | One egg for both: choose *Linux native* or *Windows build under Wine* per server. |
 | `egg-sbox-linux-standalone.json`: s&box (Linux native) | `ghcr.io/phasedexistence/sbox-server:linux` | Default. Installs anonymously: no Steam account needed. |
 | `egg-sbox-wine-standalone.json`: s&box (Windows build under Wine) | `ghcr.io/phasedexistence/sbox-server:wine` | When a game misbehaves on Linux. Needs a Steam account that has claimed s&box (free), because Steam doesn't install the Windows build anonymously. Uses about twice the idle CPU. |
 
@@ -42,7 +43,18 @@ image or egg.
   An error watch groups every warning and error by kind (`.supervisor/errors.log`); a lag watch times every server frame,
   logs stalls (`.supervisor/lag.log`) and records a profiler capture by itself when lag repeats; both can alert Discord.
   C# startup scripts in `scripts/` run after every game load. Remote MCP lets an AI agent (Claude Code or any MCP client)
-  watch and manage the server through a token-protected port, read-only by default.
+  watch and manage the server through the token-protected web port, read-only by default.
+- **Deploy from GitHub** ([details](COMMANDS.md#deploy-from-github)): run your game straight from a repository branch
+  (e.g. a `server` branch with ready builds) or from GitHub Releases. Updates come at start, on a timer, or instantly on
+  push through a signed webhook, and go live when you choose: right away, when the server is empty, at the next restart,
+  at a set time, or only on `!git apply`. `!git pause` holds pushes back, `!git rollback` goes back a version.
+- **Status page:** a read-only page and `/status` JSON on the web port for your website or Discord bot.
+- **Server type presets:** public, private, dev or event, filling in sensible settings you haven't changed.
+- **Crash reports:** every crash gets a report with the reason in plain words (out of memory, killed, segfault...);
+  `!crashes` lists them.
+- **Smaller backups:** a `.pteroignore` keeps the s&box install, caches and logs out of panel backups.
+- **Secrets stay out of the game:** passwords, tokens and webhooks are removed from the game process's environment, so
+  game code, addons and Workshop packages can't read them.
 - **Console and Discord:** hide noisy console lines, network name, optional Discord event and chat-relay webhooks.
 
 Each variable's description in the panel explains it.
@@ -52,6 +64,8 @@ Each variable's description in the panel explains it.
   refreshed each start. Set any of them in Extra launch settings or `core/cfg/server.cfg`.
 - `.supervisor/players.log`: every join and leave (time, SteamID64, name).
 - `.supervisor/supervisor.log`: starts, stops, updates, crashes and what the panel variables did.
+- `.supervisor/crashes/`: a report for each crash.
+- `.supervisor/git-deploy.log`: every GitHub update and webhook call.
 
 ## Licence
 The standalone eggs and the GameForge s&box images are licensed under the

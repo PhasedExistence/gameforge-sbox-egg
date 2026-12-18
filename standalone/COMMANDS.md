@@ -18,6 +18,8 @@ Type these in your panel's console. Anything **without** `!` still goes straight
 | `!lag` | Lag report: frame times, recent stalls, and the last automatic profiler capture. |
 | `!errors` | Errors since the server started, grouped by kind, with counts. `!errors all` adds warnings, `!errors warnings` shows only warnings, `!errors clear` resets the counts. |
 | `!players` | Who is on right now, with Steam IDs. |
+| `!crashes` / `!crashes 10` | The last crashes: when and why (out of memory, killed, segfault...). Full reports in `.supervisor/crashes/`. |
+| `!git` | Deploy from GitHub: what is running, what is waiting, and how updates arrive. See [Deploy from GitHub](#deploy-from-github). |
 | `!cs <code>` | Runs C# in the live game. `!cs Game.ActiveScene.Name` or `!cs return Connection.All.Count();`. Can be turned off with **Console C#**. |
 | `!scripts` / `!scripts run` | Lists the startup scripts, or runs them again now (`!scripts run 02-motd.cs` for one). |
 | `!mcp tools` / `!mcp call <tool> {json}` | The engine's tools directly: list every toolset, or call any tool, e.g. `!mcp call perf_memory {"limit":5}`. |
@@ -53,6 +55,10 @@ Type these in your panel's console. Anything **without** `!` still goes straight
 | `.supervisor/lag.log` | Every stall (time, length, players, scene) and every automatic or `!profile` capture with the slowest code. |
 | `.supervisor/players.log` | Joins and leaves with Steam IDs. |
 | `.supervisor/mcp-access.log` | Every AI-agent (remote MCP) request and every refused one. |
+| `.supervisor/crashes/crash-*.txt` | One report per crash: why (out of memory / killed / segfault...), exit code, running since, players on, memory, the most frequent errors and the last 150 log lines. The last 20 are kept. |
+| `.supervisor/git-deploy.log` | Every GitHub update: staged, went live, webhook calls (and refused ones). |
+| `.git-deploy/` | The copy of your GitHub repository or releases the server runs. |
+| `.pteroignore` | What panel backups skip (below). |
 | `.supervisor/server.log` | The server's full console output. |
 | `scripts/*.cs` | Your startup scripts (below). |
 | `sbox/profiles/*.sprof` | Profiler captures from `!profile`, the lag watch and AI agents. Download and open them in the s&box editor's profiler. |
@@ -78,23 +84,102 @@ return "players: " + Connection.All.Count(c => !c.IsHost);
 - **Discord alerts**: set the egg's Discord webhook and new errors and lag reports are posted there, batched, at most
   every 10 minutes.
 
+## Deploy from GitHub
+
+Run your game straight from a GitHub repository instead of uploading files. Set **Git repository** (`owner/repo`) and
+the server clones it, finds the `.sbproj` and runs it. Private repository: add a **Git token** (a GitHub fine-grained
+token with read-only *Contents* access to that one repository).
+
+**Two modes (Git mode):**
+- `branch`: runs the source of a branch (**Git branch / release**, default `main`). Many teams keep a separate
+  `server` branch that only gets ready, tested builds. With **Dev mode** on, pushed code hotloads without a restart.
+- `release`: runs a GitHub Release. Attach a zip of your ready, compiled server build to a release (by hand or from
+  GitHub Actions) and the server takes the newest one (`latest`) or one tag. `source` as **Git release file** uses the
+  release tag's source code instead. GitHub Releases are free; each file can be up to 2 GB.
+
+**When updates arrive:** at every start; every **Git check (minutes)**; and instantly on push with the webhook below.
+
+**When updates go live (Git apply):**
+
+| Git apply | A new push or release... |
+|---|---|
+| `restart` (default) | goes live right away: players get the normal restart warnings (Dev mode hotloads code instead). |
+| `when-empty` | is downloaded, and the server restarts into it once nobody is on. |
+| `next-restart` | is downloaded and goes live at the next restart: a scheduled one, one you start, or after a crash. |
+| `scheduled` | is downloaded and goes live at **Git apply time** (e.g. `04:00`) the next time that time comes round. |
+| `manual` | is downloaded and waits for you to type `!git apply`. |
+
+So you can push to GitHub whenever you like and choose when players get it.
+
+| Command | What it does |
+|---|---|
+| `!git` / `!git status` | What is running, what is downloaded and waiting, when it goes live, the last check and any error. |
+| `!git check` | Look for a new push/release now (follows Git apply). |
+| `!git pull` | Update and go live now, whatever Git apply says. |
+| `!git apply` | Put the waiting update live now. `!git apply at 22:00`, `!git apply in 30m` or `in 2h` schedules it; `!git apply cancel` cancels. |
+| `!git pause` / `!git resume` | Hold every new push back (still downloaded, never deployed) until you resume, in any mode. Handy before an event. |
+| `!git log` | The last 10 commits (branch mode) or releases (release mode). |
+| `!git rollback` | Go back to the previous version. It stays **pinned** there (automatic updates pause) until `!git pull`. |
+
+**Deploy on push (webhook):** set **Git webhook secret** (16+ random characters) and a **Web port** (below). In GitHub:
+repository *Settings → Webhooks → Add webhook*: Payload URL `http://<server ip>:<web port>/github`, content type
+`application/json`, the same secret, and the event *Just the push event* (branch mode) or *Releases* (release mode).
+Each push to the followed branch then reaches the server within seconds and goes live by Git apply. Calls without the
+right signature are refused and logged.
+
+Every update, failure and rollback is logged in `.supervisor/git-deploy.log` and, with a Discord webhook, posted there.
+If GitHub can't be reached at start, the server starts the last good copy.
+
+## Status page
+
+With a **Web port** set, `http://<server ip>:<web port>/` shows a read-only status page (online/starting/offline, game,
+map, players, s&box version, uptime) and `/status` gives the same as JSON for your website or Discord bot (any site may
+read it). No player names, IP addresses or settings are shown. Turn it off with **Status page** = false.
+
+## Server type presets
+
+**Server type preset** fills in settings you left at their default (anything you changed yourself wins; the console
+lists what it set):
+
+| Preset | Sets |
+|---|---|
+| `custom` | nothing (default) |
+| `public` | GitHub updates restart only when the server is empty. |
+| `private` | no status page; warns at start when neither Password nor Allowed players is set. |
+| `dev` | Dev mode on, stalls from 100 ms reported, no idle frame cap, GitHub checked every 2 minutes. |
+| `event` | nothing changes under the players: no s&box updates, GitHub updates wait for `!git apply`, no idle frame cap. |
+
+## Smaller backups
+
+The egg keeps a `.pteroignore` in the server folder, so panel backups skip the s&box install, SteamCMD, Wine, caches,
+logs and the GitHub copy: all of it is downloaded again on start. A backup then holds just your own files (config,
+saves, scripts, uploaded projects) and is far smaller and quicker. To manage the file yourself, delete its first line
+and the egg leaves it alone.
+
+## Crash reports
+
+When the server process dies, the egg writes `.supervisor/crashes/crash-<time>.txt` with the reason in plain words
+(`out of memory: the container's memory limit killed it`, `killed (SIGKILL)`, `segfault`...), puts that reason in the
+console and the Discord alert, and restarts the server as before. `!crashes` lists them.
+
 ## Remote MCP: connect an AI agent to your server
 
 Lets an AI agent such as Claude Code watch and manage your server: read the console, check performance, record and
 compare profiler captures, and (if you allow it) run commands or C#.
 
 1. Add an **extra allocation** (port) to your server in the panel.
-2. Set **MCP port** to that port and **MCP token** to a long random secret (24+ characters, use a password generator).
+2. Set **Web port** to that port (the same port also serves the status page and the GitHub webhook) and **MCP token**
+   to a long random secret (24+ characters, use a password generator).
 3. Pick **MCP access**:
    - `read` (default): status, console output, every performance and profiler tool. It can't change anything.
    - `console`: read, plus console commands. It can kick players, change settings or stop the server.
    - `full`: everything, including running C# in the live game.
-4. Restart. The console prints the URL: `http://<server ip>:<mcp port>/mcp`.
+4. Restart. The console prints the URL: `http://<server ip>:<web port>/mcp`.
 
 Connect from Claude Code:
 
 ```bash
-claude mcp add --transport http my-sbox-server http://<server ip>:<mcp port>/mcp --header "Authorization: Bearer <MCP token>"
+claude mcp add --transport http my-sbox-server http://<server ip>:<web port>/mcp --header "Authorization: Bearer <MCP token>"
 ```
 
 Other MCP clients: use the same URL and send `Authorization: Bearer <MCP token>` (or `X-Api-Key: <MCP token>`).
@@ -117,6 +202,18 @@ HTTP, so pick `read` unless you need more, and don't reuse a password from elsew
 | Lag watch | true | Time every frame, record stalls, profile repeated lag. |
 | Lag threshold (ms) | 250 | How long one frame must take to count as a stall. |
 | Discord alerts | true | Post new errors and lag reports to the Discord webhook (if set). |
-| MCP port | empty | Port of an extra allocation for AI agents; empty = off. |
+| Server type preset | custom | `custom`, `public`, `private`, `dev` or `event` (above). |
+| Git repository | empty | `owner/repo` or an https address; empty = off (the Game setting is used). |
+| Git mode | branch | `branch` or `release`. |
+| Git branch / release | main / latest | Branch to follow, or `latest` / a release tag. |
+| Git project file | empty | Path of the `.sbproj` in the repository; empty = found automatically. |
+| Git release file | *.zip | Which release file to use; `source` = the tag's source code. |
+| Git token | empty | Private repositories: read-only fine-grained token. |
+| Git apply | restart | `restart`, `when-empty`, `next-restart`, `scheduled` or `manual`. |
+| Git apply time | 04:00 | Time of day for `scheduled`. |
+| Git check (minutes) | 0 | Look for updates every N minutes (0 = at start, by command and by webhook only). |
+| Git webhook secret | empty | Turns on deploy on push (16+ characters). |
+| Web port | empty | Port of an extra allocation for the status page, AI agents and the GitHub webhook; empty = off. |
+| Status page | true | Read-only status page and `/status` JSON on the web port. |
 | MCP token | empty | Secret for AI agents (24+ characters). |
 | MCP access | read | `read`, `console` or `full`. |
