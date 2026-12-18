@@ -46,6 +46,16 @@
             "field_type": "text"
         },
         {
+            "name": "Dev mode (local projects)",
+            "description": "For a game you uploaded (.sbproj, see Game): players can join it before it's published (they get its code and missing files from this server), and code you edit on the server hotloads on the server and on players already in it, without a restart. Server-only code is never sent to players. For testing your own project; leave off for packages from sbox.game. A file dev-mode.txt in the server folder also turns it on.",
+            "env_variable": "SBOX_DEV_MODE",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
             "name": "Map",
             "description": "Map package ident, for games that take one. Leave empty for the game's default.",
             "env_variable": "SBOX_MAP",
@@ -266,23 +276,23 @@
             "rules": "nullable|integer|between:1,500"
         },
         {
-            "name": "Asset downloads per join (MiB)",
-            "env_variable": "SBOX_DOWNLOAD_LIMIT",
-            "description": "How much the server may send a joining player of assets they're missing (net_download_limit). 0 = off. Empty = s&box default (1024).",
+            "name": "Download upload limit (KiB/s)",
+            "description": "How fast the server may send files to joining players, all of them together (net_server_download_rate): a local project's assets and code, or anything a player is missing. Empty = s&box default (8192, about 8 MB/s); 0 = no limit. Players joining by IP (Direct connect) get it; joins through Steam's relay stay near 1.2 MB/s each. Games published on sbox.game download from Steam instead.",
+            "env_variable": "SBOX_DOWNLOAD_RATE",
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|integer|between:0,65536",
+            "rules": "nullable|integer|between:0,1048576",
             "field_type": "text"
         },
         {
-            "name": "Asset cache (MiB)",
-            "env_variable": "SBOX_DOWNLOAD_CACHE",
-            "description": "Disk cache the server keeps for those downloads (net_download_cache). Empty = s&box default (2048).",
+            "name": "Send rate per player (KiB/s)",
+            "description": "How fast the server sends to each player's connection (net_send_rate). Empty = s&box default (5120). Higher speeds up file downloads for players joining by IP (20480 measured 8 MB/s); Steam doesn't measure the link, so on a slow path a high rate only loses packets.",
+            "env_variable": "SBOX_SEND_RATE",
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|integer|between:0,65536",
+            "rules": "nullable|integer|between:64,1048576",
             "field_type": "text"
         },
         {

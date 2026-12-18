@@ -25,12 +25,17 @@ image or egg.
 - **Players:** banned players (kicked on connect; long lists in `.supervisor/bans.txt`) and an optional allowlist for
   private servers.
 - **Running it:** server.cfg, commands after start, scheduled jobs (restarts, announcements, console commands) with
-  restart warnings, a welcome message, network tick rate, asset download limits, direct connect (join by IP, lower
+  restart warnings, a welcome message, network tick rate, download speed for joining players, direct connect (join by IP, lower
   ping), update behaviour, time zone.
 - **Lighter when empty:** after two minutes with nobody on, the frame rate drops from 60 to 30 (the first player brings it
   back); worker threads follow the server's CPU limit; restarts and updates skip the chat countdown when nobody is on.
   In our test an empty Sandbox server went from 12.6% to about 6% of a core and used ~0.5 GB less memory.
 - **Wipes:** change the Wipe ID to wipe the game's save data at the next start; a backup is kept.
+- **Dev mode (local projects):** host a project you uploaded (`/home/container/<folder>/<name>.sbproj` as the Game) before
+  it's published: players get its code and missing files from your server, server-only code (`#if SERVER`,
+  `*.Server.cs`) stays on the server, and code you edit on the server hotloads on the server and on players already in
+  it within a few seconds (a change waits while someone is still joining, then applies). Turn it on with the Dev mode variable or a `dev-mode.txt` file in the server folder. Assets
+  still need compiling in the editor before you upload them.
 - **Remote control:** Source RCON on an extra port (password, lockout after wrong tries, every command logged).
 - **Console and Discord:** hide noisy console lines, network name, optional Discord event and chat-relay webhooks.
 
