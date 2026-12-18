@@ -37,6 +37,12 @@ image or egg.
   it within a few seconds (a change waits while someone is still joining, then applies). Turn it on with the Dev mode variable or a `dev-mode.txt` file in the server folder. Assets
   still need compiling in the editor before you upload them.
 - **Remote control:** Source RCON on an extra port (password, lockout after wrong tries, every command logged).
+- **Panel commands, monitoring and AI agents** ([full list: COMMANDS.md](COMMANDS.md)): type `!help` in the panel console.
+  `!status`, `!perf`, `!profile` (records the slowest code with source files), `!lag`, `!errors`, `!net`, `!players`, `!cs` (C# in the live game).
+  An error watch groups every warning and error by kind (`.supervisor/errors.log`); a lag watch times every server frame,
+  logs stalls (`.supervisor/lag.log`) and records a profiler capture by itself when lag repeats; both can alert Discord.
+  C# startup scripts in `scripts/` run after every game load. Remote MCP lets an AI agent (Claude Code or any MCP client)
+  watch and manage the server through a token-protected port, read-only by default.
 - **Console and Discord:** hide noisy console lines, network name, optional Discord event and chat-relay webhooks.
 
 Each variable's description in the panel explains it.

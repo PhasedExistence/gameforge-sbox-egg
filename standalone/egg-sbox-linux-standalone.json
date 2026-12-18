@@ -206,6 +206,26 @@
             "field_type": "text"
         },
         {
+            "name": "Startup C# scripts",
+            "description": "true: every .cs file in the scripts folder runs after each game load, in name order (01-a.cs, 02-b.cs). Each file is a C# method body run in the live game, like the !cs console command; what it returns shows in the console. Names starting with _ are skipped. The folder and an example (_example.cs) are made on first start.",
+            "env_variable": "SBOX_STARTUP_SCRIPTS",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Console C#",
+            "description": "true: the panel console's !cs command (and !mcp call run_csharp) can run C# in the live game. Anyone with console access to this server can then change the running game; false turns those two off. Other ! commands stay on.",
+            "env_variable": "SBOX_CONSOLE_CSHARP",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
             "name": "Scheduled jobs",
             "description": "Repeating jobs, separated by |. Times in UTC. Examples: @daily restart nightly restart | @every 30m say Join our Discord! | 0 */6 * * * console sv_cheats 0. Actions: say, console, restart. More jobs: .supervisor/schedule.txt.",
             "env_variable": "SBOX_SCHEDULE",
@@ -263,6 +283,36 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:300",
+            "field_type": "text"
+        },
+        {
+            "name": "Error watch",
+            "description": "true: warnings and errors the game logs are collected by kind (exceptions, code, missing assets, network...) with counts: !errors in the panel console, full text and stack traces in .supervisor/errors.log, an hourly summary there, and new errors to Discord when a webhook is set.",
+            "env_variable": "SBOX_ERROR_WATCH",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Lag watch",
+            "description": "true: the time of every server frame is measured in the game (a dedicated server has no frame stats of its own): !lag and !perf show fps and slow frames, stalls go to .supervisor/lag.log, and repeated stalls (3 in a minute, or slow frames for 30 s with players on) record a 5 s profiler capture naming the slowest code, at most every 15 min.",
+            "env_variable": "SBOX_LAG_WATCH",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Lag threshold (ms)",
+            "description": "A server frame taking at least this long counts as a stall for the lag watch. 250 = a quarter-second freeze players notice. A normal frame is about 17 ms (33 ms while the idle saver caps an empty server).",
+            "env_variable": "SBOX_LAG_MS",
+            "default_value": "250",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:50,10000",
             "field_type": "text"
         },
         {
@@ -436,6 +486,36 @@
             "field_type": "text"
         },
         {
+            "name": "MCP port (AI agents)",
+            "description": "Lets an AI agent (Claude Code, other MCP clients) watch and manage this server over the network: give the server an extra allocation and put its port here, and set an MCP token. URL: http://<server ip>:<this port>/mcp with the header Authorization: Bearer <MCP token>. Empty = off. Must differ from the game, query and RCON ports.",
+            "env_variable": "SBOX_MCP_PORT",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|integer|between:1024,65535",
+            "field_type": "text"
+        },
+        {
+            "name": "MCP token",
+            "description": "Secret the AI agent must send (Authorization: Bearer <token>). At least 24 characters: use a password generator. Anyone with it gets the access level below; change it here to cut everyone off. Wrong tokens are logged in .supervisor/mcp-access.log and answered slowly.",
+            "env_variable": "SBOX_MCP_TOKEN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|min:24|max:128|regex:/^[A-Za-z0-9_.~+=\\/-]*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "MCP access",
+            "description": "What the AI agent may do. read: status, console output, all performance and profiler tools (changes nothing). console: read + console commands (can kick, change settings, quit the server). full: everything, including running C# in the live game.",
+            "env_variable": "SBOX_MCP_ACCESS",
+            "default_value": "read",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:read,console,full",
+            "field_type": "text"
+        },
+        {
             "name": "Discord events webhook",
             "description": "Optional: posts starts, crashes, updates and player joins to a Discord channel.",
             "env_variable": "DISCORD_WEBHOOK_URL",
@@ -463,6 +543,16 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:80",
+            "field_type": "text"
+        },
+        {
+            "name": "Discord alerts",
+            "description": "true: with a Discord webhook set, new errors and lag reports (with the slowest code from the profiler) are posted there, batched, at most every 10 minutes.",
+            "env_variable": "SBOX_ALERTS",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
             "field_type": "text"
         },
         {
