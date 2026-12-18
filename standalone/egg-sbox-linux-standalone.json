@@ -136,8 +136,8 @@
             "field_type": "text"
         },
         {
-            "name": "Git apply time",
-            "description": "For Git apply = scheduled: the time of day (24 h, server time zone) a waiting update goes live.",
+            "name": "Scheduled update time",
+            "description": "For Git apply = scheduled and Game update apply = scheduled: the time of day (24 h, server time zone) a waiting update goes live.",
             "env_variable": "GIT_APPLY_TIME",
             "default_value": "04:00",
             "user_viewable": true,
@@ -563,6 +563,26 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|integer|between:0,86400",
+            "field_type": "text"
+        },
+        {
+            "name": "Game update apply",
+            "description": "A running server keeps the game and Workshop items it loaded; newer versions arrive at the next start. This watches sbox.game and the Steam Workshop (Game, Map, Workshop items and collection). restart: restart with the usual player warnings. when-empty: restart once nobody is on. next-restart: only note it. scheduled: restart at the Scheduled update time. manual: wait for !updates apply. off: don't look. !updates shows what runs and what is newer.",
+            "env_variable": "GAME_UPDATE_APPLY",
+            "default_value": "when-empty",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:off,restart,when-empty,next-restart,scheduled,manual",
+            "field_type": "text"
+        },
+        {
+            "name": "Game update check (minutes)",
+            "description": "How often to look for newer game and Workshop versions.",
+            "env_variable": "GAME_CHECK_MINUTES",
+            "default_value": "10",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:1,1440",
             "field_type": "text"
         },
         {

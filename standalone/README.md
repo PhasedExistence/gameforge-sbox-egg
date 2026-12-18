@@ -48,6 +48,9 @@ image or egg.
   (e.g. a `server` branch with ready builds) or from GitHub Releases. Updates come at start, on a timer, or instantly on
   push through a signed webhook, and go live when you choose: right away, when the server is empty, at the next restart,
   at a set time, or only on `!git apply`. `!git pause` holds pushes back, `!git rollback` goes back a version.
+- **Game and Workshop updates:** newer versions of the game, map or Workshop items are noticed and the server restarts
+  for them when you choose (right away with warnings, when empty, at the next restart, at a set time, or by hand).
+- **Steam Guard in the console:** when Steam asks for a code, type `!guard 12345` in the console; no restart race.
 - **Status page:** a read-only page and `/status` JSON on the web port for your website or Discord bot.
 - **Server type presets:** public, private, dev or event, filling in sensible settings you haven't changed.
 - **Crash reports:** every crash gets a report with the reason in plain words (out of memory, killed, segfault...);

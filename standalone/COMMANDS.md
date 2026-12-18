@@ -20,6 +20,8 @@ Type these in your panel's console. Anything **without** `!` still goes straight
 | `!players` | Who is on right now, with Steam IDs. |
 | `!crashes` / `!crashes 10` | The last crashes: when and why (out of memory, killed, segfault...). Full reports in `.supervisor/crashes/`. |
 | `!git` | Deploy from GitHub: what is running, what is waiting, and how updates arrive. See [Deploy from GitHub](#deploy-from-github). |
+| `!updates` | Game and Workshop updates: what the server runs, what is newer, restart for it now or at a time. See [Game and Workshop updates](#game-and-workshop-updates). |
+| `!guard 12345` | The Steam Guard code, when the console asks for it while signing in to Steam (Wine build). See [Steam Guard](#steam-guard). |
 | `!cs <code>` | Runs C# in the live game. `!cs Game.ActiveScene.Name` or `!cs return Connection.All.Count();`. Can be turned off with **Console C#**. |
 | `!scripts` / `!scripts run` | Lists the startup scripts, or runs them again now (`!scripts run 02-motd.cs` for one). |
 | `!mcp tools` / `!mcp call <tool> {json}` | The engine's tools directly: list every toolset, or call any tool, e.g. `!mcp call perf_memory {"limit":5}`. |
@@ -57,6 +59,7 @@ Type these in your panel's console. Anything **without** `!` still goes straight
 | `.supervisor/mcp-access.log` | Every AI-agent (remote MCP) request and every refused one. |
 | `.supervisor/crashes/crash-*.txt` | One report per crash: why (out of memory / killed / segfault...), exit code, running since, players on, memory, the most frequent errors and the last 150 log lines. The last 20 are kept. |
 | `.supervisor/git-deploy.log` | Every GitHub update: staged, went live, webhook calls (and refused ones). |
+| `.supervisor/updates.log` | Every newer game or Workshop version found, and what was done about it. |
 | `.git-deploy/` | The copy of your GitHub repository or releases the server runs. |
 | `.pteroignore` | What panel backups skip (below). |
 | `.supervisor/server.log` | The server's full console output. |
@@ -130,6 +133,39 @@ right signature are refused and logged.
 Every update, failure and rollback is logged in `.supervisor/git-deploy.log` and, with a Discord webhook, posted there.
 If GitHub can't be reached at start, the server starts the last good copy.
 
+## Game and Workshop updates
+
+A running server keeps the game and Workshop items it loaded; newer versions only arrive when the game starts again.
+The egg watches sbox.game and the Steam Workshop (your Game, Map, Workshop items and Workshop collection) every
+**Game update check (minutes)** and does what **Game update apply** says:
+
+| Game update apply | When a newer game or Workshop item is out... |
+|---|---|
+| `restart` | restart now, with the normal player warnings |
+| `when-empty` (default) | restart once nobody is on |
+| `next-restart` | only note it: players get it at the next restart |
+| `scheduled` | restart at the **Scheduled update time** |
+| `manual` | wait for `!updates apply` |
+| `off` | don't look |
+
+| Command | What it does |
+|---|---|
+| `!updates` | Versions the server is running, anything newer, and Workshop items that can't be checked (private or removed on Steam). |
+| `!updates check` | Look now. |
+| `!updates apply` | Restart for the update now (players get the warnings). `!updates apply at 22:00`, `in 30m`, `cancel`. |
+| `!updates pause` / `!updates resume` | Updates are still noticed but never restart the server until you resume. |
+
+Updates are noted in `.supervisor/updates.log` and posted to Discord once each. Hotloading a new game or Workshop
+version into a running server isn't possible: they are compiled packages, every player must have the same version,
+and the engine doesn't reload a game in place. Your own code can hotload with GitHub deploy and Dev mode.
+
+## Steam Guard
+
+The Windows build signs in to Steam with the server's account. The first time (or when the saved login expires),
+Steam may ask for a Steam Guard code. The console then says `STEAM GUARD: type the code ... as !guard 12345` and waits
+up to 5 minutes: type the code from the Steam app or the e-mail, as `!guard ABC12`. It's used once, straight away,
+and never shown in the console or logs. After one good sign-in the code isn't needed again.
+
 ## Status page
 
 With a **Web port** set, `http://<server ip>:<web port>/` shows a read-only status page (online/starting/offline, game,
@@ -147,7 +183,7 @@ lists what it set):
 | `public` | GitHub updates restart only when the server is empty. |
 | `private` | no status page; warns at start when neither Password nor Allowed players is set. |
 | `dev` | Dev mode on, stalls from 100 ms reported, no idle frame cap, GitHub checked every 2 minutes. |
-| `event` | nothing changes under the players: no s&box updates, GitHub updates wait for `!git apply`, no idle frame cap. |
+| `event` | nothing changes under the players: no s&box updates, game/Workshop and GitHub updates wait for `!updates apply` / `!git apply`, no idle frame cap. |
 
 ## Smaller backups
 
@@ -210,7 +246,9 @@ HTTP, so pick `read` unless you need more, and don't reuse a password from elsew
 | Git release file | *.zip | Which release file to use; `source` = the tag's source code. |
 | Git token | empty | Private repositories: read-only fine-grained token. |
 | Git apply | restart | `restart`, `when-empty`, `next-restart`, `scheduled` or `manual`. |
-| Git apply time | 04:00 | Time of day for `scheduled`. |
+| Scheduled update time | 04:00 | Time of day for `scheduled` (GitHub and game updates). |
+| Game update apply | when-empty | `restart`, `when-empty`, `next-restart`, `scheduled`, `manual` or `off`. |
+| Game update check (minutes) | 10 | How often to look for newer game and Workshop versions. |
 | Git check (minutes) | 0 | Look for updates every N minutes (0 = at start, by command and by webhook only). |
 | Git webhook secret | empty | Turns on deploy on push (16+ characters). |
 | Web port | empty | Port of an extra allocation for the status page, AI agents and the GitHub webhook; empty = off. |
