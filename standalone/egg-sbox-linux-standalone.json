@@ -187,12 +187,12 @@
         },
         {
             "name": "Max players",
-            "description": "Player limit for the server (maxplayers). Works for every game: it replaces the game's own limit. Empty = the game's limit.",
+            "description": "Player limit for the server (maxplayers). Works for every game: it replaces the game's own limit. Empty = the game's limit. Up to 4096; Steam's server list only shows limits up to 255.",
             "env_variable": "SBOX_MAXPLAYERS",
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|integer|between:1,256",
+            "rules": "nullable|integer|between:1,4096",
             "field_type": "text"
         },
         {
@@ -673,6 +673,36 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|in:read,console,full",
+            "field_type": "text"
+        },
+        {
+            "name": "Catalog page",
+            "description": "true (default): a page on the web port (/catalog) to browse sbox.game games and maps and add Steam Workshop add-ons, signed in with the MCP token. Picks go in config/catalog.json and override Game, Map and Workshop items until cleared (!catalog clear). Also in the console: !catalog. false: page off.",
+            "env_variable": "SBOX_CATALOG",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Test copy hours",
+            "description": "!test start runs a test copy of the game beside the live server (same install, its own saves, own password, joined by SteamID). It stops itself after this many hours. Linux image only.",
+            "env_variable": "SBOX_TEST_HOURS",
+            "default_value": "4",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|min:0.1|max:48",
+            "field_type": "text"
+        },
+        {
+            "name": "Test copy free memory (MB)",
+            "description": "!test start only starts when this much of the server's memory limit is free (a Sandbox test copy uses about 2 GB). While it runs it stops itself if the server uses over 92% of its memory, and it is always the first process the out-of-memory killer picks, never the live server.",
+            "env_variable": "SBOX_TEST_MIN_FREE_MB",
+            "default_value": "3072",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|min:512|max:65536",
             "field_type": "text"
         },
         {

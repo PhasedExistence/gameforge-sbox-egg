@@ -52,6 +52,11 @@ image or egg.
   server updates when you choose (right away with warnings, when empty, at the next restart, at a set time, or by hand).
   A build that fails to install is reported once instead of retried in a loop. Staging needs a Steam account; without one,
   Linux updates take longer and need ~10 GB of free space (see COMMANDS.md).
+- **Catalog:** a page on the web port (`/catalog`) to pick the game and map from sbox.game and add Steam Workshop
+  add-ons (Public or Unlisted); clearing it goes back to the panel settings. Also `!catalog` in the console.
+- **Test copy:** `!test start` runs a second copy of the game beside the live server (shared install, own saves and
+  password, joined by Steam ID), with memory and time limits so the live server always comes first.
+- **Polite to Steam, sbox.game, GitHub and Discord:** rate limits respected, retries with growing waits.
 - **Fast downloads:** SteamCMD is kept on IPv4, where Steam's downloads are many times faster than over IPv6.
 - **Steam Guard in the console:** when Steam asks for a code, type `!guard 12345` in the console; no restart race.
 - **Status page:** a read-only page and `/status` JSON on the web port for your website or Discord bot.

@@ -21,6 +21,8 @@ Type these in your panel's console. Anything **without** `!` still goes straight
 | `!crashes` / `!crashes 10` | The last crashes: when and why (out of memory, killed, segfault...). Full reports in `.supervisor/crashes/`. |
 | `!git` | Deploy from GitHub: what is running, what is waiting, and how updates arrive. See [Deploy from GitHub](#deploy-from-github). |
 | `!updates` | s&box, game and Workshop updates: what the server runs, what is newer, restart for it now or at a time. See [Updates](#updates-sbox-game-and-workshop). |
+| `!catalog` | What game, map and Workshop add-ons the catalog picked, and the panel settings underneath. `!catalog search games\|maps\|addons <words>`, `!catalog game <org.name>`, `!catalog map <org.name\|none\|panel>`, `!catalog add <Workshop link or id>`, `!catalog remove <id>`, `!catalog clear`, `!catalog apply [now\|empty]`. |
+| `!test` | A test copy of the game beside the live server. `!test start [game] [map] [copy-data] [players N]`, `!test status` (when it is ready and how to join), `!test log [n]`, `!test cmd <console command>`, `!test stop`, `!test clean`. |
 | `!guard 12345` | The Steam Guard code, when the console asks for it while signing in to Steam (Wine build). See [Steam Guard](#steam-guard). |
 | `!cs <code>` | Runs C# in the live game. `!cs Game.ActiveScene.Name` or `!cs return Connection.All.Count();`. Can be turned off with **Console C#**. |
 | `!scripts` / `!scripts run` | Lists the startup scripts, or runs them again now (`!scripts run 02-motd.cs` for one). |
@@ -181,6 +183,52 @@ IPv6 again.
 Updates are noted in `.supervisor/updates.log` and posted to Discord once each. Hotloading a new game or Workshop
 version into a running server isn't possible: they are compiled packages, every player must have the same version,
 and the engine doesn't reload a game in place. Your own code can hotload with GitHub deploy and Dev mode.
+
+## Test copy (`!test`)
+
+Try a game, a map, an update or your saves without touching the live server: `!test start` runs a second server
+process in the same container. It uses the same s&box install (shared through hardlinks, so it adds only a few MB of
+disk), but its own saves, settings copy, downloads and logs in `.test/`, its own random password and its own Steam
+ID. Players join it from the s&box console with the `connect <id>` line that `!test status` shows (Steam's relay: no
+extra port needed). `copy-data` starts it with a copy of the live server's saves; without it, it starts fresh.
+
+It is built to never hurt the live server:
+- the live server's console commands, status page, watches and startup scripts only ever talk to the live server;
+- it starts only when enough memory is free (**Test copy free memory**, default 3072 MB; a Sandbox test copy uses
+  about 2 GB), stops itself above 92% of the server's memory, and the out-of-memory killer always picks it first;
+- it runs at low CPU priority, never gets your tokens, passwords or webhooks, stops before an s&box update and after
+  **Test copy hours** (default 4), and is left out of backups.
+
+`!test stop` ends it; `!test clean` removes its files (the live install keeps its own). Linux image only for now.
+
+## Catalog: pick games, maps and add-ons
+
+A page on the web port, **`http://<server address>:<web port>/catalog`**, signed in with your **MCP token** (it stays in
+that browser tab only). It needs **Web port** and **MCP token** set; **Catalog page** = false turns it off.
+
+- **Games** and **Maps**: everything on sbox.game, searchable, sorted by popular, trending, newest or recently updated.
+  *Use this game* / *Use this map* sets it for the server.
+- **Workshop add-ons**: paste a Steam Workshop link or ID. The page shows its name and whether it is Public or Unlisted
+  (both load; private or friends-only items are skipped by s&box, so they are refused) and adds it to the server.
+- **sbox.game add-ons**: to browse. These are loaded by the game itself (for example Sandbox's spawn menu), not by the
+  server, so they can't be installed on the server from here.
+
+What you pick goes in `config/catalog.json` and is used **instead of** the panel's Game, Map and Workshop items (the
+Workshop items are added to yours) until you clear it. Changes apply at the next restart, or press *Apply: restart now*
+(players get the usual warnings) or *Apply when empty*. **Clear catalog picks** (or `!catalog clear`) goes back to the
+panel settings exactly, including your own `config/workshop.json`. A game deployed from GitHub always wins over a
+catalog game. The console shows `[catalog]` at each start while picks are active.
+
+Searches are cached for 10 minutes and sbox.game and Steam are asked politely (see *Rate limits*), so the page stays
+fast and never gets the server's address throttled.
+
+## Rate limits and retries
+
+Everything the egg fetches (sbox.game, Steam, Steam Workshop pages, GitHub) or posts (Discord) goes through one client:
+requests to a site are spaced out, a "too many requests" answer pauses that site for as long as it asks (for every part
+of the egg at once), short network errors and server errors are retried with growing waits, and other errors are not
+retried. Without a **Git token**, GitHub release checks run at most every 5 minutes (GitHub allows 60 requests an hour).
+Unlisted Workshop pages are read at most every 15 minutes each; if Steam is busy, the last answer is used.
 
 ## Steam Guard
 
