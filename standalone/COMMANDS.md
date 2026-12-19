@@ -20,7 +20,7 @@ Type these in your panel's console. Anything **without** `!` still goes straight
 | `!players` | Who is on right now, with Steam IDs. |
 | `!crashes` / `!crashes 10` | The last crashes: when and why (out of memory, killed, segfault...). Full reports in `.supervisor/crashes/`. |
 | `!git` | Deploy from GitHub: what is running, what is waiting, and how updates arrive. See [Deploy from GitHub](#deploy-from-github). |
-| `!updates` | Game and Workshop updates: what the server runs, what is newer, restart for it now or at a time. See [Game and Workshop updates](#game-and-workshop-updates). |
+| `!updates` | s&box, game and Workshop updates: what the server runs, what is newer, restart for it now or at a time. See [Updates](#updates-sbox-game-and-workshop). |
 | `!guard 12345` | The Steam Guard code, when the console asks for it while signing in to Steam (Wine build). See [Steam Guard](#steam-guard). |
 | `!cs <code>` | Runs C# in the live game. `!cs Game.ActiveScene.Name` or `!cs return Connection.All.Count();`. Can be turned off with **Console C#**. |
 | `!scripts` / `!scripts run` | Lists the startup scripts, or runs them again now (`!scripts run 02-motd.cs` for one). |
@@ -133,13 +133,36 @@ right signature are refused and logged.
 Every update, failure and rollback is logged in `.supervisor/git-deploy.log` and, with a Discord webhook, posted there.
 If GitHub can't be reached at start, the server starts the last good copy.
 
-## Game and Workshop updates
+## Updates (s&box, game and Workshop)
 
-A running server keeps the game and Workshop items it loaded; newer versions only arrive when the game starts again.
-The egg watches sbox.game and the Steam Workshop (your Game, Map, Workshop items and Workshop collection) every
-**Game update check (minutes)** and does what **Game update apply** says:
+Three kinds of update, each with the same choices:
 
-| Game update apply | When a newer game or Workshop item is out... |
+- **s&box itself** (a new server build on Steam, checked every **Update check (seconds)**): **s&box update apply**,
+  default `restart`. Players whose s&box already updated may not be able to join a server on the older build, so
+  `restart` is safest for public servers. If a build fails to install (for example a beta branch without a Steam
+  account), it's reported once and not retried by itself; `!updates apply` tries again.
+- **The game and Workshop items**: a running server keeps what it loaded; newer versions only arrive when the game
+  starts again. The egg watches sbox.game and the Steam Workshop (your Game, Map, Workshop items and Workshop
+  collection) every **Game update check (minutes)**: **Game update apply**, default `when-empty`.
+  Collections and items can be **Public or Unlisted**: both load and both are watched for updates (Unlisted ones
+  through their Workshop pages, since Steam's public lookup can't see them). **Private or friends-only** ones are
+  skipped by s&box; the console names them at every start.
+- **GitHub deploy**: **Git apply** (see [Deploy from GitHub](#deploy-from-github)).
+
+Any restart installs whatever is waiting: a newer s&box build first, then the newest game and Workshop versions.
+
+**Without a Steam account (Linux):** since 18 Dec 2026 Steam no longer gives an anonymous sign-in the file lists of the
+build a server already has, so a normal SteamCMD update fails. The egg then lets SteamCMD check every file against the
+new build instead: only changed files download, but it takes longer and needs free disk space for about a second copy
+of s&box (~10 GB) while it runs. Setting **Steam account** / **Steam password** (any free account that has claimed
+s&box) gives normal, quick updates.
+
+**Downloads go over IPv4.** SteamCMD's IPv6 downloads are often many times slower (measured on our nodes: about 108 MB
+against 9 GB in the same 75 seconds), and SteamCMD switches back to IPv6 by itself at every start, so the egg keeps
+SteamCMD alone on IPv4. The game server itself is not affected. Set the variable `STEAM_IPV6=true` to let SteamCMD use
+IPv6 again.
+
+| s&box / Game update apply | When something newer is out... |
 |---|---|
 | `restart` | restart now, with the normal player warnings |
 | `when-empty` (default) | restart once nobody is on |
@@ -150,9 +173,9 @@ The egg watches sbox.game and the Steam Workshop (your Game, Map, Workshop items
 
 | Command | What it does |
 |---|---|
-| `!updates` | Versions the server is running, anything newer, and Workshop items that can't be checked (private or removed on Steam). |
+| `!updates` | The s&box build and game versions the server runs, anything newer, and Workshop items that can't be checked (private or removed on Steam). |
 | `!updates check` | Look now. |
-| `!updates apply` | Restart for the update now (players get the warnings). `!updates apply at 22:00`, `in 30m`, `cancel`. |
+| `!updates apply` | Restart for the update now (players get the warnings); also retries an s&box build that failed to install. `!updates apply at 22:00`, `in 30m`, `cancel`. |
 | `!updates pause` / `!updates resume` | Updates are still noticed but never restart the server until you resume. |
 
 Updates are noted in `.supervisor/updates.log` and posted to Discord once each. Hotloading a new game or Workshop
@@ -247,6 +270,7 @@ HTTP, so pick `read` unless you need more, and don't reuse a password from elsew
 | Git token | empty | Private repositories: read-only fine-grained token. |
 | Git apply | restart | `restart`, `when-empty`, `next-restart`, `scheduled` or `manual`. |
 | Scheduled update time | 04:00 | Time of day for `scheduled` (GitHub and game updates). |
+| s&box update apply | restart | Same choices, for new s&box server builds. |
 | Game update apply | when-empty | `restart`, `when-empty`, `next-restart`, `scheduled`, `manual` or `off`. |
 | Game update check (minutes) | 10 | How often to look for newer game and Workshop versions. |
 | Git check (minutes) | 0 | Look for updates every N minutes (0 = at start, by command and by webhook only). |

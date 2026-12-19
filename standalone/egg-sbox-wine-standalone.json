@@ -137,7 +137,7 @@
         },
         {
             "name": "Scheduled update time",
-            "description": "For Git apply = scheduled and Game update apply = scheduled: the time of day (24 h, server time zone) a waiting update goes live.",
+            "description": "For Git apply, Game update apply and s&box update apply = scheduled: the time of day (24 h, server time zone) a waiting update goes live.",
             "env_variable": "GIT_APPLY_TIME",
             "default_value": "04:00",
             "user_viewable": true,
@@ -267,7 +267,7 @@
         },
         {
             "name": "Workshop collection",
-            "description": "Steam Workshop collection ID whose items the server mounts (host_workshop_collection). Optional.",
+            "description": "Steam Workshop collection ID whose items the server mounts (host_workshop_collection). Optional. Public or Unlisted (not Private or friends-only).",
             "env_variable": "SBOX_WORKSHOP_COLLECTION",
             "default_value": "",
             "user_viewable": true,
@@ -497,12 +497,22 @@
         },
         {
             "name": "s&box branch",
-            "description": "public, or staging for Facepunch's test builds.",
+            "description": "public, or staging for Facepunch's test builds. staging needs a Steam account (STEAM_USER and STEAM_PASS): Steam doesn't let an anonymous sign-in install or update a beta branch.",
             "env_variable": "SBOX_BRANCH",
             "default_value": "public",
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|in:public,staging",
+            "field_type": "text"
+        },
+        {
+            "name": "SteamCMD over IPv6",
+            "description": "false (default): SteamCMD downloads s&box and its updates over IPv4 only, where Steam's downloads are often many times faster. The game server itself is not affected. true: let SteamCMD use IPv6 too.",
+            "env_variable": "STEAM_IPV6",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
             "field_type": "text"
         },
         {
@@ -563,6 +573,16 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|integer|between:0,86400",
+            "field_type": "text"
+        },
+        {
+            "name": "s&box update apply",
+            "description": "What happens when Steam has a newer s&box server build. restart: update right away (players get a countdown; none when empty). when-empty: update once nobody is on. next-restart: install at the next restart. scheduled: at the Scheduled update time. manual: wait for !updates apply. off: don't look. Any restart installs a waiting build first. Players whose s&box already updated may not be able to join an older server, so restart is safest for public servers.",
+            "env_variable": "SBOX_UPDATE_APPLY",
+            "default_value": "restart",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:off,restart,when-empty,next-restart,scheduled,manual",
             "field_type": "text"
         },
         {
