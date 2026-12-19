@@ -107,6 +107,16 @@
             "field_type": "text"
         },
         {
+            "name": "Run as package",
+            "description": "Optional, GitHub deploy: the published game's org.name (e.g. republicrp.galactic_roleplay_v2) when the repository's .sbproj says Org \"local\". The server then runs the repository's code under the published name, so saves (data folder), Workshop data and Steam CDN downloads for players stay the same as the published game. The repository is not changed (the server uses a copy of the .sbproj).",
+            "env_variable": "GIT_PACKAGE",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:80|regex:/^[a-z0-9_-]+\\.[a-z0-9_-]+$/",
+            "field_type": "text"
+        },
+        {
             "name": "Git release file",
             "description": "Release mode: which file of the release to use (wildcards allowed), e.g. *.zip or server-*.tar.gz; source = the release tag's source code (no file attached).",
             "env_variable": "GIT_ASSET",
