@@ -547,6 +547,16 @@
             "field_type": "text"
         },
         {
+            "name": "Steam Guard secret",
+            "description": "Optional, for the Steam account above when it uses the Steam mobile authenticator: its shared secret (base64, \"shared_secret\" in a Steam Desktop Authenticator .maFile or ASF's 2FA files). The server then makes each Steam Guard code itself, like the Steam app, and never waits for !guard. Kept out of logs and away from the game. Treat it like the password: anyone with it can make codes for the account.",
+            "env_variable": "STEAM_GUARD_SECRET",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:64",
+            "field_type": "text"
+        },
+        {
             "name": "Check all files on update",
             "description": "true makes SteamCMD verify every file on each update (slower; fixes damaged installs).",
             "env_variable": "STEAM_VALIDATE",

@@ -54,6 +54,8 @@ image or egg.
   Linux updates take longer and need ~10 GB of free space (see COMMANDS.md).
 - **Catalog:** a page on the web port (`/catalog`) to pick the game and map from sbox.game and add Steam Workshop
   add-ons (Public or Unlisted); clearing it goes back to the panel settings. Also `!catalog` in the console.
+- **Stays in the server list:** games with long names and scene paths no longer drop out of the in-game server list
+  (Steam cuts game tags at 127 bytes; the egg reorders them after each load when needed). `!disk` shows what fills the disk.
 - **Test copy:** `!test start` runs a second copy of the game beside the live server (shared install, own saves and
   password, joined by Steam ID), with memory and time limits so the live server always comes first.
 - **Polite to Steam, sbox.game, GitHub and Discord:** rate limits respected, retries with growing waits.

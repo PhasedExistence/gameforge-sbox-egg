@@ -23,6 +23,7 @@ Type these in your panel's console. Anything **without** `!` still goes straight
 | `!updates` | s&box, game and Workshop updates: what the server runs, what is newer, restart for it now or at a time. See [Updates](#updates-sbox-game-and-workshop). |
 | `!catalog` | What game, map and Workshop add-ons the catalog picked, and the panel settings underneath. `!catalog search games\|maps\|addons <words>`, `!catalog game <org.name>`, `!catalog map <org.name\|none\|panel>`, `!catalog add <Workshop link or id>`, `!catalog remove <id>`, `!catalog clear`, `!catalog apply [now\|empty]`. |
 | `!test` | A test copy of the game beside the live server. `!test start [game] [map] [copy-data] [players N]`, `!test status` (when it is ready and how to join), `!test log [n]`, `!test cmd <console command>`, `!test stop`, `!test clean`. |
+| `!disk` | What takes the disk space: the s&box install and caches (downloaded again on their own), logs, the test copy, your own files, and leftover upload archives in the server root. An s&box update needs a few GB free. |
 | `!guard 12345` | The Steam Guard code, when the console asks for it while signing in to Steam (Wine build). See [Steam Guard](#steam-guard). |
 | `!cs <code>` | Runs C# in the live game. `!cs Game.ActiveScene.Name` or `!cs return Connection.All.Count();`. Can be turned off with **Console C#**. |
 | `!scripts` / `!scripts run` | Lists the startup scripts, or runs them again now (`!scripts run 02-motd.cs` for one). |
@@ -184,6 +185,14 @@ Updates are noted in `.supervisor/updates.log` and posted to Discord once each. 
 version into a running server isn't possible: they are compiled packages, every player must have the same version,
 and the engine doesn't reload a game in place. Your own code can hotload with GitHub deploy and Dev mode.
 
+## Showing in the in-game server list
+
+Steam keeps only the first 127 bytes of a server's "game tags", and the in-game server list only shows servers whose
+tags include `hdn:0`. s&box puts that entry near the end, so a game with a long name and scene path (for example
+`republicrp.galactic_roleplay_v2` on `scenes/aster_garrison.scene`) gets it cut off and the server silently disappears
+from the list. After every game load the egg checks the tags and, only when they are too long, puts the entries the list
+filters on first. The console then shows one `[tags]` line saying what was left out. Nothing happens when they fit.
+
 ## Test copy (`!test`)
 
 Try a game, a map, an update or your saves without touching the live server: `!test start` runs a second server
@@ -236,6 +245,13 @@ The Windows build signs in to Steam with the server's account. The first time (o
 Steam may ask for a Steam Guard code. The console then says `STEAM GUARD: type the code ... as !guard 12345` and waits
 up to 5 minutes: type the code from the Steam app or the e-mail, as `!guard ABC12`. It's used once, straight away,
 and never shown in the console or logs. After one good sign-in the code isn't needed again.
+
+**Never type a code again:** if the account uses the Steam mobile authenticator, put its *shared secret* in
+**Steam Guard secret** (`STEAM_GUARD_SECRET`). The server then makes each code itself, exactly like the Steam app does,
+and signs in on its own every time. The shared secret is the `shared_secret` value (base64, ends in `=`) in a Steam
+Desktop Authenticator `.maFile`, or what ASF stores when it manages the account's 2FA. The official Steam app doesn't
+show it. Treat it like the password: it's kept out of logs and away from the game, but anyone who has it can make codes
+for that account. A free account used only for servers is the safest choice.
 
 ## Status page
 
