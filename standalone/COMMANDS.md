@@ -21,6 +21,7 @@ Type these in your panel's console. Anything **without** `!` still goes straight
 | `!crashes` / `!crashes 10` | The last crashes: when and why (out of memory, killed, segfault...). Full reports in `.supervisor/crashes/`. |
 | `!git` | Deploy from GitHub: what is running, what is waiting, and how updates arrive. See [Deploy from GitHub](#deploy-from-github). |
 | `!updates` | s&box, game and Workshop updates: what the server runs, what is newer, restart for it now or at a time. See [Updates](#updates-sbox-game-and-workshop). |
+| `!hotload` | Hotload game updates: which version of the game runs from its unpacked copy and the last hotloads. `!hotload check` looks for a new version now. See [Hotload game updates](#hotload-game-updates). |
 | `!catalog` | What game, map and Workshop add-ons the catalog picked, and the panel settings underneath. `!catalog search games\|maps\|addons <words>`, `!catalog game <org.name>`, `!catalog map <org.name\|none\|panel>`, `!catalog add <Workshop link or id>`, `!catalog remove <id>`, `!catalog clear`, `!catalog apply [now\|empty]`. |
 | `!test` | A test copy of the game beside the live server. `!test start [game] [map] [copy-data] [players N]`, `!test status` (when it is ready and how to join), `!test log [n]`, `!test cmd <console command>`, `!test stop`, `!test clean`. |
 | `!disk` | What takes the disk space: the s&box install and caches (downloaded again on their own), logs, the test copy, your own files, and leftover upload archives in the server root. An s&box update needs a few GB free. |
@@ -91,6 +92,12 @@ return "players: " + Connection.All.Count(c => !c.IsHost);
   every 10 minutes.
 
 ## Deploy from GitHub
+
+**Run as package** (`GIT_PACKAGE`, e.g. `republicrp.galactic_roleplay_v2`): a repository's `.sbproj` often says Org
+`local`, which would make the server a different game from the published one (other save folder, every asset downloaded
+from the server instead of Steam's CDN). With Run as package the server runs the repository's code under the published
+name; the repository itself is not changed. **`!git branch <name>`** switches branches right away (with Dev mode on,
+code hotloads without a restart; changed assets need one); `!git branch reset` goes back to the panel's Git branch.
 
 Run your game straight from a GitHub repository instead of uploading files. Set **Git repository** (`owner/repo`) and
 the server clones it, finds the `.sbproj` and runs it. Private repository: add a **Git token** (a GitHub fine-grained
@@ -181,9 +188,45 @@ IPv6 again.
 | `!updates apply` | Restart for the update now (players get the warnings); also retries an s&box build that failed to install. `!updates apply at 22:00`, `in 30m`, `cancel`. |
 | `!updates pause` / `!updates resume` | Updates are still noticed but never restart the server until you resume. |
 
-Updates are noted in `.supervisor/updates.log` and posted to Discord once each. Hotloading a new game or Workshop
-version into a running server isn't possible: they are compiled packages, every player must have the same version,
-and the engine doesn't reload a game in place. Your own code can hotload with GitHub deploy and Dev mode.
+Updates are noted in `.supervisor/updates.log` and posted to Discord once each. The engine doesn't reload a published
+game in place, so by default a new version means a restart. For a game from sbox.game, **Hotload game updates** below
+avoids that when only its code changed. Your own code from GitHub hotloads with GitHub deploy and Dev mode.
+
+## Hotload game updates
+
+**Hotload game updates** = `code` (`GAME_HOTLOAD`), for a game from sbox.game (Game = `org.name`, no Git repository):
+
+- **At every start** the server builds a local copy of the published game in `.workshop-live/<org.name>/` and runs that
+  instead of the package, with Dev mode on. The code comes from that version's code archive on sbox.game (the C# source
+  every server compiles anyway, about 1 MB); the maps, models and other files come from the game's Workshop item,
+  downloaded by SteamCMD and **hardlinked**, so they take no extra disk. The first time it reuses what s&box already
+  downloaded. The copy keeps the game's own name, so saves, stats and achievements are those of the published game, and
+  joining players install the game from Steam as usual and take only the code from your server.
+- **When a new version comes out** (checked every Game update check minutes, or `!hotload check`):
+  - only code changed: the changed code files are written into the running copy and hotloaded on the server and on
+    everyone connected, within seconds, with **no restart**. Someone still joining is let in first.
+  - maps, models, other files or the game's settings changed too: it waits for a restart by **Game update apply**, as
+    without this setting (new code could need the new files). The restart builds the new copy.
+  - the new code fails to compile: the running version keeps going, and the new one runs as the plain package after the
+    next restart.
+- Anything that goes wrong at a start (sbox.game or Steam unreachable, a code format the egg doesn't know yet) runs the
+  plain package that start, with the reason in the console.
+- Needs **Game update apply** other than `off` (that's what looks for new versions).
+
+| Command | What it does |
+|---|---|
+| `!hotload` | The game and version running from the copy, and the last hotloads (when, which version, files changed). |
+| `!hotload check` | Look for a new version now; the result shows in the console within about a minute. |
+
+On CPUs with AVX-512, .NET 11.0.1 miscompiles the C# compiler once it has warmed up: code with float `or` patterns
+(`x is 0f or 1f`) then fails to compile with CS8518 "can never match the provided pattern", although it compiled at
+start. While the game runs a local project with Dev mode (Hotload game updates, GitHub deploy, an uploaded project), the
+egg therefore runs .NET in the game without AVX-512 (`[dev] .NET in the game runs without AVX-512` in the console; the
+engine's own code is unaffected). `SBOX_DOTNET_AVX512=on` keeps AVX-512, `off` turns it off for every game.
+
+Hotload costs the game thread 0.3-1 s each time (a full hotload), so it's best for code fixes, not for a game that
+publishes every few minutes. A game's own code must cope with being hotloaded (most do; new components added to a
+running scene only take effect at the next map or restart).
 
 ## Showing in the in-game server list
 
@@ -252,6 +295,11 @@ and signs in on its own every time. The shared secret is the `shared_secret` val
 Desktop Authenticator `.maFile`, or what ASF stores when it manages the account's 2FA. The official Steam app doesn't
 show it. Treat it like the password: it's kept out of logs and away from the game, but anyone who has it can make codes
 for that account. A free account used only for servers is the safest choice.
+
+Easier still: upload the account's **`.maFile`** (from Steam Desktop Authenticator, not encrypted, or an ASF export) to the
+server folder with the Files tab. The egg finds the file for the account in **Steam user** and uses its shared secret,
+no setting to fill in. A full `.maFile` also holds the account's other 2FA keys, so you can trim it to just
+`{"account_name": "...", "shared_secret": "..."}`.
 
 ## Status page
 
@@ -337,6 +385,7 @@ HTTP, so pick `read` unless you need more, and don't reuse a password from elsew
 | s&box update apply | restart | Same choices, for new s&box server builds. |
 | Game update apply | when-empty | `restart`, `when-empty`, `next-restart`, `scheduled`, `manual` or `off`. |
 | Game update check (minutes) | 10 | How often to look for newer game and Workshop versions. |
+| Hotload game updates | off | `code` = run a game from sbox.game from an unpacked copy and hotload new versions that only change code. |
 | Git check (minutes) | 0 | Look for updates every N minutes (0 = at start, by command and by webhook only). |
 | Git webhook secret | empty | Turns on deploy on push (16+ characters). |
 | Web port | empty | Port of an extra allocation for the status page, AI agents and the GitHub webhook; empty = off. |

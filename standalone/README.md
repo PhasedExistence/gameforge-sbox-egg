@@ -50,6 +50,10 @@ image or egg.
   at a set time, or only on `!git apply`. `!git pause` holds pushes back, `!git rollback` goes back a version.
 - **Updates on your terms:** new s&box builds and newer versions of the game, map or Workshop items are noticed and the
   server updates when you choose (right away with warnings, when empty, at the next restart, at a set time, or by hand).
+- **Hotload game updates** ([details](COMMANDS.md#hotload-game-updates)): for a game from sbox.game, a new version that
+  only changes code is hotloaded on the server and on everyone connected, with no restart. The server runs an unpacked
+  copy of the game (code from sbox.game, files from its Workshop item, hardlinked so no extra disk); anything more than
+  a code change still restarts when you choose.
   A build that fails to install is reported once instead of retried in a loop. Staging needs a Steam account; without one,
   Linux updates take longer and need ~10 GB of free space (see COMMANDS.md).
 - **Catalog:** a page on the web port (`/catalog`) to pick the game and map from sbox.game and add Steam Workshop

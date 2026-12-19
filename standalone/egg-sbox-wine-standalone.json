@@ -626,6 +626,16 @@
             "field_type": "text"
         },
         {
+            "name": "Hotload game updates",
+            "description": "code = for a game from sbox.game (Game = org.name): the server runs an unpacked copy of it (code from sbox.game, files from its Workshop item, no extra disk) with Dev mode, so a new version that only changes code is hotloaded on the server and on connected players with no restart. A version that also changes maps, models or settings restarts by Game update apply as usual; anything that goes wrong falls back to the plain package. Needs Game update apply other than off. !hotload shows it. off = run the package as published.",
+            "env_variable": "GAME_HOTLOAD",
+            "default_value": "off",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:off,code",
+            "field_type": "text"
+        },
+        {
             "name": "Query port",
             "description": "Server-list query port. Empty = game port + 1 (give the server that allocation too).",
             "env_variable": "SBOX_QUERY_PORT",
