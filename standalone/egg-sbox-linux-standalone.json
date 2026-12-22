@@ -186,6 +186,26 @@
             "field_type": "text"
         },
         {
+            "name": "Map rotation",
+            "description": "Maps to play in turn, separated by spaces: sbox.game names (facepunch.flatgrass facepunch.construct), Workshop ids or links. The map changes only while nobody is on, with a restart, so anything built on the old map is gone. Empty = always the Map above. A map picked in the catalog wins. !maps shows it.",
+            "env_variable": "SBOX_MAP_ROTATION",
+            "default_value": "",
+            "rules": "nullable|string|max:1000",
+            "user_viewable": true,
+            "user_editable": true,
+            "field_type": "text"
+        },
+        {
+            "name": "Hours per map",
+            "description": "Map rotation: how many hours each map stays (0.25 to 720). When the time is up and players are on, the server waits until they have left.",
+            "env_variable": "SBOX_MAP_HOURS",
+            "default_value": "24",
+            "rules": "required|numeric|between:0.25,720",
+            "user_viewable": true,
+            "user_editable": true,
+            "field_type": "text"
+        },
+        {
             "name": "Server name",
             "description": "Name in the server list (Steam limits it to 63 bytes).",
             "env_variable": "SBOX_HOSTNAME",
@@ -293,6 +313,16 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:2000|regex:/^[0-9 ,]*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Mount games",
+            "description": "Content from other games for Sandbox-style servers, separated by spaces: gmod hl2 css tf2. gmod, hl2 and css share one 6.5 GB download, tf2 is another 14.5 GB; both come from Steam without an account and count towards this server's disk limit. Other games need their folder: rust=/home/container/rust. Players see a mounted prop only if they have that game installed too, and a map from a mounted game kicks players who don't. Empty = none.",
+            "env_variable": "SBOX_MOUNTS",
+            "default_value": "",
+            "rules": "nullable|string|max:400",
+            "user_viewable": true,
+            "user_editable": true,
             "field_type": "text"
         },
         {
@@ -457,12 +487,22 @@
         },
         {
             "name": "Send rate per player (KiB/s)",
-            "description": "How fast the server sends to each player's connection (net_send_rate). Empty = s&box default (5120). Higher speeds up file downloads for players joining by IP (20480 measured 8 MB/s); Steam doesn't measure the link, so on a slow path a high rate only loses packets.",
+            "description": "How fast the server sends to each player, in KiB/s (net_send_rate). Empty = 1024 when players join through Steam's relay, 5120 (s&box default) with Direct connect. The relay carries about 1.1 MB/s per player at most, and asking for more makes it slower: 1024 delivered 0.97 MB/s, 3072 only 0.03. With Direct connect, 20480 delivered 8 MB/s and more.",
             "env_variable": "SBOX_SEND_RATE",
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|integer|between:64,1048576",
+            "field_type": "text"
+        },
+        {
+            "name": "Relay send rate",
+            "description": "The most the server sends each player who joins through Steam's relay, in KiB/s (net_send_rate_sdr): 64 to 1048576. Empty = s&box default (1024), which measured best; above about 1300 the relay gets slower, not faster. Never higher than Send rate. Needs an s&box version newer than 26.12.18; older ones ignore it.",
+            "env_variable": "SBOX_RELAY_SEND_RATE",
+            "default_value": "",
+            "rules": "nullable|integer|between:64,1048576",
+            "user_viewable": true,
+            "user_editable": true,
             "field_type": "text"
         },
         {

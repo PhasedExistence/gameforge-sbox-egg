@@ -23,6 +23,9 @@ image or egg.
 - **Game:** game or map, server name, max players, password, game server token, Workshop collection or items, host scene
   for menu-only games, s&box branch.
 - **Admins:** SteamID64s written to the engine's `config/users.json`, with the permissions you choose.
+- **Map rotation:** a list of maps and how many hours each stays; the map changes only while nobody is on. `!maps` shows and changes it.
+- **Mount games:** `gmod hl2 css tf2` gives Sandbox-style servers the content of those games: the egg downloads the files
+  (no Steam account needed) and sets the engine up. Hosts can keep one shared copy per node at `/mnt/game-content`.
 - **Players:** banned players (kicked on connect; long lists in `.supervisor/bans.txt`) and an optional allowlist for
   private servers.
 - **Running it:** server.cfg, commands after start, scheduled jobs (restarts, announcements, console commands) with

@@ -25,6 +25,8 @@ Type these in your panel's console. Anything **without** `!` still goes straight
 | `!catalog` | What game, map and Workshop add-ons the catalog picked, and the panel settings underneath. `!catalog search games\|maps\|addons <words>`, `!catalog game <org.name>`, `!catalog map <org.name\|none\|panel>`, `!catalog add <Workshop link or id>`, `!catalog remove <id>`, `!catalog clear`, `!catalog apply [now\|empty]`. |
 | `!test` | A test copy of the game beside the live server. `!test start [game] [map] [copy-data] [players N]`, `!test status` (when it is ready and how to join), `!test log [n]`, `!test cmd <console command>`, `!test stop`, `!test clean`. |
 | `!disk` | What takes the disk space: the s&box install and caches (downloaded again on their own), logs, the test copy, your own files, and leftover upload archives in the server root. An s&box update needs a few GB free. |
+| `!content [n]` | What players tried to load that the server does not have: files from other games (Garry's Mod, Half-Life 2, TF2 and so on), counted per game and per file. |
+| `!maps [status\|next\|set <map>]` | The map rotation: which map is on, which is next and when. `next` or `set` changes now, with the usual restart warning. |
 | `!guard 12345` | The Steam Guard code, when the console asks for it while signing in to Steam (Wine build). See [Steam Guard](#steam-guard). |
 | `!cs <code>` | Runs C# in the live game. `!cs Game.ActiveScene.Name` or `!cs return Connection.All.Count();`. Can be turned off with **Console C#**. |
 | `!scripts` / `!scripts run` | Lists the startup scripts, or runs them again now (`!scripts run 02-motd.cs` for one). |
