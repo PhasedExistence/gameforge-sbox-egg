@@ -7,7 +7,7 @@ with SteamCMD. The older Wine egg with a baked-in server is in the rest of this 
 |---|---|---|
 | `egg-sbox-standalone.json`: s&box (recommended) | either, picked in the Startup tab's image dropdown | One egg for both: choose *Linux native* or *Windows build under Wine* per server. |
 | `egg-sbox-linux-standalone.json`: s&box (Linux native) | `ghcr.io/phasedexistence/sbox-server:linux` | Default. Installs anonymously: no Steam account needed. |
-| `egg-sbox-wine-standalone.json`: s&box (Windows build under Wine) | `ghcr.io/phasedexistence/sbox-server:wine` | When a game misbehaves on Linux. Needs a Steam account that has claimed s&box (free), because Steam doesn't install the Windows build anonymously. Uses about twice the idle CPU. |
+| `egg-sbox-wine-standalone.json`: s&box (Windows build under Wine) | `ghcr.io/phasedexistence/sbox-server:wine` | When a game misbehaves on Linux. Installs without a Steam account (Steam allows that since December 2026). Uses about twice the idle CPU. |
 
 ## Install
 1. Download the egg from the [latest release](https://github.com/PhasedExistence/gameforge-sbox-egg/releases/latest).
@@ -57,7 +57,7 @@ image or egg.
   only changes code is hotloaded on the server and on everyone connected, with no restart. The server runs an unpacked
   copy of the game (code from sbox.game, files from its Workshop item, hardlinked so no extra disk); anything more than
   a code change still restarts when you choose.
-  A build that fails to install is reported once instead of retried in a loop. Staging needs a Steam account; without one,
+  A build that fails to install is reported once instead of retried in a loop. Staging installs without a Steam account too; if Steam refuses,
   Linux updates take longer and need ~10 GB of free space (see COMMANDS.md).
 - **Catalog:** a page on the web port (`/catalog`) to pick the game and map from sbox.game and add Steam Workshop
   add-ons (Public or Unlisted); clearing it goes back to the panel settings. Also `!catalog` in the console.

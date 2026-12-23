@@ -7,7 +7,7 @@
     "exported_at": "2026-12-14T10:42:14+00:00",
     "name": "s&box (Windows build under Wine)",
     "author": "hearth@hostmynet.com",
-    "description": "s&box dedicated server, Windows build running under Wine 11 with the .NET 10/11 Windows runtimes. Use the \"s&box (Linux native)\" egg unless a game misbehaves on Linux: Wine uses about twice the idle CPU. The server installs and updates itself with SteamCMD, signed in with a Steam account (Steam doesn't install the Windows build anonymously; any free account that has claimed s&box works). Supervisor: crash restarts, update countdowns for players, lobby hosting for menu-only games (Host scene), the panel console sends commands to the server, optional Discord events and chat relay. Give the server two allocations: the game port and the next port up (query).",
+    "description": "s&box dedicated server, Windows build running under Wine 11 with the .NET 10/11 Windows runtimes. Use the \"s&box (Linux native)\" egg unless a game misbehaves on Linux: Wine uses about twice the idle CPU. The server installs and updates itself with SteamCMD, without a Steam account (set one only if Steam refuses). Supervisor: crash restarts, update countdowns for players, lobby hosting for menu-only games (Host scene), the panel console sends commands to the server, optional Discord events and chat relay. Give the server two allocations: the game port and the next port up (query).",
     "features": [
         "steam_disk_space",
         "pid_limit"
@@ -29,7 +29,7 @@
     },
     "scripts": {
         "installation": {
-            "script": "#!/bin/bash\n# s&box downloads on the server's first start (SteamCMD), so the console shows the progress. This only prepares the folder.\nset -e\nmkdir -p /mnt/server/.supervisor /mnt/server/core/cfg /mnt/server/config\n[ -f /mnt/server/config/users.json ] || echo \"[]\" > /mnt/server/config/users.json   # admins (see README)\n[ -f /mnt/server/core/cfg/server.cfg ] || : > /mnt/server/core/cfg/server.cfg   # run at every boot (+exec server)\ncat > /mnt/server/README-sbox.txt <<'EOF'\ns&box dedicated server (Windows build under Wine), GameForge egg.\n- First start: SteamCMD downloads the server (several GB), signed in with STEAM_USER (the Windows build doesn't\n  install anonymously; any free account that has claimed s&box works). Set STEAM_USER / STEAM_PASS (+ STEAM_AUTH for Steam Guard); after one\n  good sign-in SteamCMD keeps a token here, so the password/code aren't needed for updates.\n- Updates: checked every UPDATE_CHECK_SECONDS; players get 10/5/1 minute warnings, then the server updates and restarts.\n- Menu-only games: set \"Host scene\" (e.g. scenes/main.scene, or \"auto\") so the server opens a lobby after loading.\n- Settings file: core/cfg/server.cfg, one console command per line, run at every boot (\"Run server.cfg\" turns it off).\n- Extra launch settings: one per line in .supervisor/extra-args.txt.\n- Admins: config/users.json, e.g. [{\"SteamId\": \"7656119...\", \"Claims\": [\"kick\"], \"Name\": \"me\"}]. Claims are defined by\n  each game (it asks Connection.HasPermission); the file is reloaded when you save it. Scheduled jobs: .supervisor/schedule.txt.\n- Logs: .supervisor/server.log (game), .supervisor/supervisor.log (restarts, updates).\nEOF\necho \"install done: the server downloads s&box on its first start\"\n",
+            "script": "#!/bin/bash\n# s&box downloads on the server's first start (SteamCMD), so the console shows the progress. This only prepares the folder.\nset -e\nmkdir -p /mnt/server/.supervisor /mnt/server/core/cfg /mnt/server/config\n[ -f /mnt/server/config/users.json ] || echo \"[]\" > /mnt/server/config/users.json   # admins (see README)\n[ -f /mnt/server/core/cfg/server.cfg ] || : > /mnt/server/core/cfg/server.cfg   # run at every boot (+exec server)\ncat > /mnt/server/README-sbox.txt <<'EOF'\ns&box dedicated server (Windows build under Wine), GameForge egg.\n- First start: SteamCMD downloads the server (several GB), anonymously unless STEAM_USER is set (s&box is free to\n  play). If Steam refuses an anonymous install, set STEAM_USER / STEAM_PASS (+ STEAM_AUTH for Steam Guard); after one\n  good sign-in SteamCMD keeps a token here, so the password/code aren't needed for updates.\n- Updates: checked every UPDATE_CHECK_SECONDS; players get 10/5/1 minute warnings, then the server updates and restarts.\n- Menu-only games: set \"Host scene\" (e.g. scenes/main.scene, or \"auto\") so the server opens a lobby after loading.\n- Settings file: core/cfg/server.cfg, one console command per line, run at every boot (\"Run server.cfg\" turns it off).\n- Extra launch settings: one per line in .supervisor/extra-args.txt.\n- Admins: config/users.json, e.g. [{\"SteamId\": \"7656119...\", \"Claims\": [\"kick\"], \"Name\": \"me\"}]. Claims are defined by\n  each game (it asks Connection.HasPermission); the file is reloaded when you save it. Scheduled jobs: .supervisor/schedule.txt.\n- Logs: .supervisor/server.log (game), .supervisor/supervisor.log (restarts, updates).\nEOF\necho \"install done: the server downloads s&box on its first start\"\n",
             "container": "debian:bookworm-slim",
             "entrypoint": "bash"
         }
@@ -547,7 +547,7 @@
         },
         {
             "name": "Remove fallen objects",
-            "description": "Props and ragdolls that fell out of the map never stop falling, and every player keeps receiving them. A number removes anything that far below the map (5000 is a good value; 40 units = 1 metre). Players are never touched. 0 = off.",
+            "description": "Props and ragdolls that fall out of the map never stop falling, and every player keeps receiving them. This draws an invisible box around the map, this many units bigger on every side (5000 is a good value; 40 units = 1 metre), and removes objects that stay outside it for 5 seconds with no player near. Only numbers: nothing is added to the map. Players and whatever they ride are never touched. Not for games played far outside their map (space, endless worlds). 0 = off.",
             "env_variable": "SBOX_FALLEN_CLEANUP",
             "default_value": "0",
             "user_viewable": true,
@@ -586,6 +586,26 @@
             "field_type": "text"
         },
         {
+            "name": "Settle restless objects (seconds)",
+            "description": "Objects that keep jittering in place cost CPU and are sent to every player. A number puts an object to rest when it has been awake that many seconds without going anywhere (30 is a good value). A push wakes it as usual, and anything that keeps waking up by itself (motors, hoverballs) is left alone. 0 = off.",
+            "env_variable": "SBOX_SETTLE_AFTER",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:0,3600",
+            "field_type": "text"
+        },
+        {
+            "name": "Light particles",
+            "description": "A dedicated server simulates every particle effect although nobody sees it there. true = particles only age on the server (same lifetimes, no movement or collisions); players see them as before. Effects that push things, spawn objects or call game code still run in full.",
+            "env_variable": "SBOX_LIGHT_PARTICLES",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
             "name": "Worker threads",
             "description": "auto (recommended) sizes the engine's worker threads to this server's CPU limit; without it the engine starts one per core of the whole machine. In our test: half the threads, ~0.5 GB less memory and a quarter less idle CPU. A number sets it yourself; 0 = the engine's default.",
             "env_variable": "SBOX_THREADS",
@@ -607,7 +627,7 @@
         },
         {
             "name": "s&box branch",
-            "description": "public, or staging for Facepunch's test builds. staging needs a Steam account (STEAM_USER and STEAM_PASS): Steam doesn't let an anonymous sign-in install or update a beta branch.",
+            "description": "public, or staging for Facepunch's test builds. Both install without a Steam account (staging since December 2026); set STEAM_USER and STEAM_PASS only if Steam refuses.",
             "env_variable": "SBOX_BRANCH",
             "default_value": "public",
             "user_viewable": true,
@@ -627,7 +647,7 @@
         },
         {
             "name": "Steam account",
-            "description": "Needed for the Windows build: Steam doesn't install it anonymously. Any Steam account that has claimed s&box (free) works; one without Steam Guard is easiest.",
+            "description": "Optional. Empty = SteamCMD signs in anonymously, which works for the Windows build since December 2026. Set any Steam account that has claimed s&box (free) only if Steam refuses.",
             "env_variable": "STEAM_USER",
             "default_value": "",
             "user_viewable": true,

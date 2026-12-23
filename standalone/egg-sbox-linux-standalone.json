@@ -547,7 +547,7 @@
         },
         {
             "name": "Remove fallen objects",
-            "description": "Props and ragdolls that fell out of the map never stop falling, and every player keeps receiving them. A number removes anything that far below the map (5000 is a good value; 40 units = 1 metre). Players are never touched. 0 = off.",
+            "description": "Props and ragdolls that fall out of the map never stop falling, and every player keeps receiving them. This draws an invisible box around the map, this many units bigger on every side (5000 is a good value; 40 units = 1 metre), and removes objects that stay outside it for 5 seconds with no player near. Only numbers: nothing is added to the map. Players and whatever they ride are never touched. Not for games played far outside their map (space, endless worlds). 0 = off.",
             "env_variable": "SBOX_FALLEN_CLEANUP",
             "default_value": "0",
             "user_viewable": true,
@@ -586,6 +586,26 @@
             "field_type": "text"
         },
         {
+            "name": "Settle restless objects (seconds)",
+            "description": "Objects that keep jittering in place cost CPU and are sent to every player. A number puts an object to rest when it has been awake that many seconds without going anywhere (30 is a good value). A push wakes it as usual, and anything that keeps waking up by itself (motors, hoverballs) is left alone. 0 = off.",
+            "env_variable": "SBOX_SETTLE_AFTER",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:0,3600",
+            "field_type": "text"
+        },
+        {
+            "name": "Light particles",
+            "description": "A dedicated server simulates every particle effect although nobody sees it there. true = particles only age on the server (same lifetimes, no movement or collisions); players see them as before. Effects that push things, spawn objects or call game code still run in full.",
+            "env_variable": "SBOX_LIGHT_PARTICLES",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
             "name": "Worker threads",
             "description": "auto (recommended) sizes the engine's worker threads to this server's CPU limit; without it the engine starts one per core of the whole machine. In our test: half the threads, ~0.5 GB less memory and a quarter less idle CPU. A number sets it yourself; 0 = the engine's default.",
             "env_variable": "SBOX_THREADS",
@@ -607,7 +627,7 @@
         },
         {
             "name": "s&box branch",
-            "description": "public, or staging for Facepunch's test builds. staging needs a Steam account (STEAM_USER and STEAM_PASS): Steam doesn't let an anonymous sign-in install or update a beta branch.",
+            "description": "public, or staging for Facepunch's test builds. Both install without a Steam account (staging since December 2026); set STEAM_USER and STEAM_PASS only if Steam refuses.",
             "env_variable": "SBOX_BRANCH",
             "default_value": "public",
             "user_viewable": true,

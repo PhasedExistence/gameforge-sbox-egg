@@ -15,7 +15,7 @@ Type these in your panel's console. Anything **without** `!` still goes straight
 | `!perf` | Performance right now: frame rate and slow frames (from the lag watch), main thread time per category (Physics, Update, Network, UI...), memory, garbage collection. |
 | `!net` / `!net 10` | Connections with ping, quality and bandwidth. With seconds: which RPCs and synced values cost the most bandwidth over that time. |
 | `!profile` / `!profile 15` | Records a profiler capture (1-30 s, default 5) and lists the slowest code with source files. Saved as a `.sprof` file you can download from the Files tab. |
-| `!lag` | Lag report: frame times, recent stalls, and the last automatic profiler capture. |
+| `!lag` | Lag report: frame times, recent stalls, how long joins took, and the last automatic profiler capture. |
 | `!errors` | Errors since the server started, grouped by kind, with counts. `!errors all` adds warnings, `!errors warnings` shows only warnings, `!errors clear` resets the counts. |
 | `!players` | Who is on right now, with Steam IDs. |
 | `!ban [here] <player> [time] [reason]` | Bans and kicks. The player is a name (quotes if it has spaces) or a SteamID64, also someone who left. Time: `30m`, `12h`, `7d`, `2w` or `forever` (the default). Example: `!ban "Bad Guy" 7d prop spam`. |
@@ -411,4 +411,8 @@ HTTP, so pick `read` unless you need more, and don't reuse a password from elsew
 
 - **Idle frame cap:** `30` (default) halves the work of an empty server. `1` makes it hibernate: the game all but stops while nobody is on, the server stays listed and joinable, and the first player wakes it at once. Timers inside the game run slowly while it hibernates.
 - **Remove fallen objects**, **Most ragdolls**, **Ragdolls rest after** and **Skeleton update rate** are off by default. Turn them on one at a time and try your game with players.
+- **Remove fallen objects** draws an invisible box around the map, the set distance bigger on every side, and removes objects that stay outside it for 5 seconds with no player near. Nothing is added to the map, and players and what they ride are never touched. Leave it off for games played far outside their map (space, endless worlds).
+- **Settle restless objects** puts objects to rest that jitter in place without going anywhere. A push wakes them.
+- **Light particles**: the server only keeps track of how long particles live instead of moving them. Players see no difference.
+- **Joining stays quick:** a player's game waits 3 seconds for the server's first answer before it tries again. If the server ever stops for more than a second, the console says "Join watch".
 - What costs a server most: animated characters, moving ragdolls and particle effects. Props that lie still cost next to nothing.
