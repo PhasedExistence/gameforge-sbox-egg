@@ -257,12 +257,32 @@
         },
         {
             "name": "Banned players",
-            "description": "SteamID64s kicked as soon as they connect (commas or spaces). Longer lists: .supervisor/bans.txt, one per line, # comments. Every join and leave is logged to .supervisor/players.log.",
+            "description": "SteamID64s kicked as soon as they connect (commas or spaces). Easier: type !ban <player> [7d] [reason] in the console, or in the game chat as an admin with the ban permission; !bans lists them, !unban lifts one. Longer lists: .supervisor/bans.txt, one per line, # comments. Every join and leave is logged to .supervisor/players.log.",
             "env_variable": "SBOX_BANS",
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:2000|regex:/^[0-9,; ]*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Shared ban list",
+            "description": "Address of a ban list that several servers share (https://...): a !ban on one server then counts on all of them. The last copy is kept, so bans stay in force when the list cannot be reached. Empty = bans stay on this server.",
+            "env_variable": "SBOX_BANLIST_URL",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:300|regex:/^(https?:\\/\\/[^\\s]+)?$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Shared ban list token",
+            "description": "The token for the shared ban list above. It decides which list this server uses and whether it can add bans. Keep it secret.",
+            "env_variable": "SBOX_BANLIST_TOKEN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:200|regex:/^[A-Za-z0-9_.~-]*$/",
             "field_type": "text"
         },
         {
@@ -507,7 +527,7 @@
         },
         {
             "name": "Idle frame cap",
-            "description": "Frames per second while nobody is connected (the server otherwise runs 60 all the time). 30 cuts an empty server's CPU use a lot; 20 is the lowest (below that, joining can fail). 0 = off. The first player brings full speed back.",
+            "description": "What the server does while nobody is connected. 30 = the game keeps running at 30 frames a second instead of 60. 1 = hibernate: the game all but stops (one frame a second) while the server stays listed and joinable; lowest CPU use, but timers in the game run slowly while it is empty. 0 = always full speed. The first player to connect brings full speed back.",
             "env_variable": "SBOX_IDLE_FPS",
             "default_value": "30",
             "user_viewable": true,
@@ -523,6 +543,46 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|integer|between:10,86400",
+            "field_type": "text"
+        },
+        {
+            "name": "Remove fallen objects",
+            "description": "Props and ragdolls that fell out of the map never stop falling, and every player keeps receiving them. A number removes anything that far below the map (5000 is a good value; 40 units = 1 metre). Players are never touched. 0 = off.",
+            "env_variable": "SBOX_FALLEN_CLEANUP",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:0,100000",
+            "field_type": "text"
+        },
+        {
+            "name": "Most ragdolls",
+            "description": "When there are more ragdolls than this, the oldest are removed. A moving ragdoll costs a server as much as hundreds of moving props. 0 = no limit.",
+            "env_variable": "SBOX_RAGDOLL_MAX",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:0,1000",
+            "field_type": "text"
+        },
+        {
+            "name": "Ragdolls rest after (seconds)",
+            "description": "A ragdoll this old is brought to rest once (it moves again when touched). 0 = off.",
+            "env_variable": "SBOX_RAGDOLL_REST",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:0,3600",
+            "field_type": "text"
+        },
+        {
+            "name": "Skeleton update rate",
+            "description": "A dedicated server poses every animated character 60 times a second. 20 = 20 times near players, less far away and when nobody is on; characters still move smoothly. Saves a lot of CPU with many NPCs. Test it with your game first: bullets hit limbs where the last pose was, and it is not for games that move characters with animation root motion. 0 = every frame (the engine default).",
+            "env_variable": "SBOX_SKELETON_RATE",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:0,60",
             "field_type": "text"
         },
         {

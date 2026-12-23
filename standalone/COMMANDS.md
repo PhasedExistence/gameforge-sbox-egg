@@ -18,6 +18,10 @@ Type these in your panel's console. Anything **without** `!` still goes straight
 | `!lag` | Lag report: frame times, recent stalls, and the last automatic profiler capture. |
 | `!errors` | Errors since the server started, grouped by kind, with counts. `!errors all` adds warnings, `!errors warnings` shows only warnings, `!errors clear` resets the counts. |
 | `!players` | Who is on right now, with Steam IDs. |
+| `!ban [here] <player> [time] [reason]` | Bans and kicks. The player is a name (quotes if it has spaces) or a SteamID64, also someone who left. Time: `30m`, `12h`, `7d`, `2w` or `forever` (the default). Example: `!ban "Bad Guy" 7d prop spam`. |
+| `!unban [here] <SteamID64 or name>` | Lifts a ban. |
+| `!bans [words]` | Who is banned, until when, why and by whom. Words search the list. |
+| `!kick <player> [reason]` | Kicks a player who is on. |
 | `!crashes` / `!crashes 10` | The last crashes: when and why (out of memory, killed, segfault...). Full reports in `.supervisor/crashes/`. |
 | `!git` | Deploy from GitHub: what is running, what is waiting, and how updates arrive. See [Deploy from GitHub](#deploy-from-github). |
 | `!updates` | s&box, game and Workshop updates: what the server runs, what is newer, restart for it now or at a time. See [Updates](#updates-sbox-game-and-workshop). |
@@ -394,3 +398,17 @@ HTTP, so pick `read` unless you need more, and don't reuse a password from elsew
 | Status page | true | Read-only status page and `/status` JSON on the web port. |
 | MCP token | empty | Secret for AI agents (24+ characters). |
 | MCP access | read | `read`, `console` or `full`. |
+
+## Bans
+
+- **Where to type it:** the panel console and the game chat. In chat, `!ban`, `!unban`, `!bans` and `!kick` work for admins (**Admins** setting) who have the `ban` / `kick` permission, which is the default. Everyone sees the line they type.
+- A ban also counts for accounts that borrow the game from a banned player (Steam Family Sharing).
+- **One list for several servers:** set **Shared ban list** (an https address) and **Shared ban list token** on each. A ban on one then counts on all, usually within a minute. `!ban here ...` keeps a ban on this server; `!unban here ...` lets someone in here although the shared list bans them.
+- When the shared list can't be reached, the last copy stays in force, and new bans work here at once and are sent later.
+- Files, all in `.supervisor/`: `bans.json` (this server's bans), `bans.txt` (plain SteamIDs you keep by hand), `bans-audit.jsonl` (who banned whom, when).
+
+## Saving CPU
+
+- **Idle frame cap:** `30` (default) halves the work of an empty server. `1` makes it hibernate: the game all but stops while nobody is on, the server stays listed and joinable, and the first player wakes it at once. Timers inside the game run slowly while it hibernates.
+- **Remove fallen objects**, **Most ragdolls**, **Ragdolls rest after** and **Skeleton update rate** are off by default. Turn them on one at a time and try your game with players.
+- What costs a server most: animated characters, moving ragdolls and particle effects. Props that lie still cost next to nothing.
