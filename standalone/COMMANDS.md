@@ -181,7 +181,7 @@ IPv6 again.
 | s&box / Game update apply | When something newer is out... |
 |---|---|
 | `restart` | restart now, with the normal player warnings |
-| `when-empty` (default) | restart once nobody is on |
+| `when-empty` (default) | restart once nobody is on; with **Longest wait for an update (hours)** set, after that time at the latest |
 | `next-restart` | only note it: players get it at the next restart |
 | `scheduled` | restart at the **Scheduled update time** |
 | `manual` | wait for `!updates apply` |
@@ -390,6 +390,7 @@ HTTP, so pick `read` unless you need more, and don't reuse a password from elsew
 | Scheduled update time | 04:00 | Time of day for `scheduled` (GitHub and game updates). |
 | s&box update apply | restart | Same choices, for new s&box server builds. |
 | Game update apply | when-empty | `restart`, `when-empty`, `next-restart`, `scheduled`, `manual` or `off`. |
+| Longest wait for an update (hours) | 0 | For `when-empty`: restart after this many hours even with players on, with the usual warnings. 0 = no limit. |
 | Game update check (minutes) | 10 | How often to look for newer game and Workshop versions. |
 | Hotload game updates | off | `code` = run a game from sbox.game from an unpacked copy and hotload new versions that only change code. |
 | Git check (minutes) | 0 | Look for updates every N minutes (0 = at start, by command and by webhook only). |

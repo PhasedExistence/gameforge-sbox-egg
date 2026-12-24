@@ -736,6 +736,16 @@
             "field_type": "text"
         },
         {
+            "name": "Longest wait for an update (hours)",
+            "description": "For the two settings above on when-empty: a busy server may never be empty. After this many hours it restarts anyway, with the usual player warnings. 0 = wait as long as it takes.",
+            "env_variable": "UPDATE_MAX_WAIT_HOURS",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|numeric|between:0,168",
+            "field_type": "text"
+        },
+        {
             "name": "Game update check (minutes)",
             "description": "How often to look for newer game and Workshop versions.",
             "env_variable": "GAME_CHECK_MINUTES",
