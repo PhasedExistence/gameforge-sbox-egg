@@ -298,7 +298,7 @@
         },
         {
             "name": "Game server token (GSLT)",
-            "description": "Steam game server login token for a lasting server identity (steamcommunity.com/dev/managegameservers, app 590830). Optional.",
+            "description": "Steam game server login token for a lasting server identity (steamcommunity.com/dev/managegameservers, app 590830). Optional, but recommended for a local or GitHub project: without it players download its files again after every restart.",
             "env_variable": "SBOX_GSLT",
             "default_value": "",
             "user_viewable": true,
