@@ -22,6 +22,12 @@ Type these in your panel's console. Anything **without** `!` still goes straight
 | `!unban [here] <SteamID64 or name>` | Lifts a ban. |
 | `!bans [words]` | Who is banned, until when, why and by whom. Words search the list. |
 | `!kick <player> [reason]` | Kicks a player who is on. |
+| `!mute <player> [time] [reason]` | No text chat for a player: 30 minutes unless you say otherwise. `!unmute <player>`, `!mutes` lists them. See [Moderation](#moderation). |
+| `!warn <player> <reason>` | A warning only the player sees. The third within 30 days is a ban for a day (**Warnings before a ban**). |
+| `!who <player>` | What this server knows about a player: visits, time played, names used, warnings, mutes, bans, kicks, reports. |
+| `!rename <player> [new name]` | Calls a player something else on this server, also next time; without a new name the Steam name counts again. See [Player names](#player-names). |
+| `!names [test <name>]` | The rules for names and who is called something else; `test` says what would happen to a name, `allow <player>` lets one player use any name. |
+| `!joinsize` | What a joining player has to load of the running game, and which objects take the most of it. |
 | `!crashes` / `!crashes 10` | The last crashes: when and why (out of memory, killed, segfault...). Full reports in `.supervisor/crashes/`. |
 | `!git` | Deploy from GitHub: what is running, what is waiting, and how updates arrive. See [Deploy from GitHub](#deploy-from-github). |
 | `!updates` | s&box, game and Workshop updates: what the server runs, what is newer, restart for it now or at a time. See [Updates](#updates-sbox-game-and-workshop). |
@@ -65,7 +71,10 @@ Type these in your panel's console. Anything **without** `!` still goes straight
 |---|---|
 | `.supervisor/errors.log` | Every new kind of warning or error with its full text and stack trace, plus an hourly "most frequent" summary. |
 | `.supervisor/lag.log` | Every stall (time, length, players, scene) and every automatic or `!profile` capture with the slowest code. |
-| `.supervisor/players.log` | Joins and leaves with Steam IDs. |
+| `.supervisor/players.log` | Joins and leaves with Steam IDs; the Steam name in brackets when somebody is shown under another one. |
+| `.supervisor/names.json` | Who is called something else (`!rename`) and who may use any name (`!names allow`). |
+| `.supervisor/bans-audit.jsonl` | Everything moderation did, with time and who: bans, kicks, mutes, warnings, reports, held-back chat lines, names turned away, idle players. |
+| `.supervisor/mutes.json`, `warnings.json` | Who is muted until when, and the warnings of the last 30 days. |
 | `.supervisor/mcp-access.log` | Every AI-agent (remote MCP) request and every refused one. |
 | `.supervisor/crashes/crash-*.txt` | One report per crash: why (out of memory / killed / segfault...), exit code, running since, players on, memory, the most frequent errors and the last 150 log lines. The last 20 are kept. |
 | `.supervisor/git-deploy.log` | Every GitHub update: staged, went live, webhook calls (and refused ones). |
@@ -181,7 +190,7 @@ IPv6 again.
 | s&box / Game update apply | When something newer is out... |
 |---|---|
 | `restart` | restart now, with the normal player warnings |
-| `when-empty` (default) | restart once nobody is on; with **Longest wait for an update (hours)** set, after that time at the latest |
+| `when-empty` (default) | restart once nobody is on. Players read in chat that an update is waiting. After **Longest wait for an update (hours)**, 6 on new servers, it restarts with players on, after the countdown |
 | `next-restart` | only note it: players get it at the next restart |
 | `scheduled` | restart at the **Scheduled update time** |
 | `manual` | wait for `!updates apply` |
@@ -192,7 +201,11 @@ IPv6 again.
 | `!updates` | The s&box build and game versions the server runs, anything newer, and Workshop items that can't be checked (private or removed on Steam). |
 | `!updates check` | Look now. |
 | `!updates apply` | Restart for the update now (players get the warnings); also retries an s&box build that failed to install. `!updates apply at 22:00`, `in 30m`, `cancel`. |
+| `!updates apply cancel` | No waiting or scheduled restart any more; it also stops a countdown that is running. |
 | `!updates pause` / `!updates resume` | Updates are still noticed but never restart the server until you resume. |
+
+**The countdown:** players read in chat when the server restarts and why, at the minutes in **Restart warnings** (5 and 1 by default), at 30 and
+at 10 seconds. If the last player leaves meanwhile, it restarts at once. The game is told to quit and gets 30 seconds to save.
 
 Updates are noted in `.supervisor/updates.log` and posted to Discord once each. The engine doesn't reload a published
 game in place, so by default a new version means a restart. For a game from sbox.game, **Hotload game updates** below
@@ -390,7 +403,7 @@ HTTP, so pick `read` unless you need more, and don't reuse a password from elsew
 | Scheduled update time | 04:00 | Time of day for `scheduled` (GitHub and game updates). |
 | s&box update apply | restart | Same choices, for new s&box server builds. |
 | Game update apply | when-empty | `restart`, `when-empty`, `next-restart`, `scheduled`, `manual` or `off`. |
-| Longest wait for an update (hours) | 0 | For `when-empty`: restart after this many hours even with players on, with the usual warnings. 0 = no limit. |
+| Longest wait for an update (hours) | 6 | For `when-empty`: restart after this many hours even with players on, with the usual warnings. 0 = no limit. |
 | Game update check (minutes) | 10 | How often to look for newer game and Workshop versions. |
 | Hotload game updates | off | `code` = run a game from sbox.game from an unpacked copy and hotload new versions that only change code. |
 | Git check (minutes) | 0 | Look for updates every N minutes (0 = at start, by command and by webhook only). |
@@ -403,9 +416,28 @@ HTTP, so pick `read` unless you need more, and don't reuse a password from elsew
 ## What the server says in chat
 
 - Everything the server says starts with **SYSTEM:** and has no player name or picture beside it: restart and update warnings, the welcome message, scheduled messages, ban answers, and what you type in the console with `say hello`. Another name: **Server's name in chat**.
-- **Players who pose as the server** decides what happens when somebody joins as `SYSTEM`, the name above or your network name, also with look-alike letters or as `[SYSTEM]`: `warn` (default) tells everyone in chat that this isn't the server, `kick` removes them, `off` does nothing. Admins are left alone. Names with line breaks in them only come from a changed game and are kicked unless this is `off`.
 - With the chat relay, lines from Discord start with a speech bubble. Somebody called SYSTEM on Discord appears as "Discord user".
 - Your own scripts (`scripts/*.cs`, `!cs`) say what you write. `Sandbox.Platform.Chat.Say` works, but players see it as a message from an unknown player.
+
+## Player names
+
+- **Players who pose as the server** (`SYSTEM`, your network name, `[SYSTEM]`, look-alike letters): `warn` (default) tells everyone in chat that this isn't the server, `rename` shows them as `Player 1234`, `kick` doesn't let them in, `off` does nothing. Names with line breaks in them only come from a changed game and are never let in, unless this is `off`.
+- **Bad names** looks for slurs and hate, also written as `n4me`, `n.a.m.e` or `naaaame`. `smart` (default): slurs are not let in, with a message that says why, and the third try within a day is a ban for a day on this server; your own words and swearing are renamed. `rename`: all of them are shown as `Player 1234`. `kick`: none of them are let in. `off`. **Swearing in names counts too** adds swear words; **Your own forbidden name words** adds yours.
+- Ordinary names that contain such letters stay allowed: the list was checked against 275,000 English words, 135,000 places and 25,000 first and last names. If it is wrong about somebody: `!names allow <player>`.
+- **What renaming can do:** the server's own copy of the name changes, so scoreboards, name tags and messages a game fills on the server show the new one, and in s&box's chat the player's lines look like any other player's: a picture, the new name to click on, the text. The picture there is a drawn one, always the same for that player, because every player's computer gets name and picture together from Steam. A game that asks Steam for the name on each player's computer keeps showing the Steam name there. Only `kick` keeps a name off the server completely.
+- `!rename <player> <new name>` calls somebody something else, also next time; `!rename <player>` undoes it. Admins with the kick permission can type it in chat. `!names` shows the rules and who is called something else, `!names test <name>` says what would happen to a name.
+
+## Moderation
+
+All of this is for the text chat s&box itself shows; a game with a chat of its own handles that itself. Commands work in the panel console and, for admins with the `kick` permission, in the game chat.
+
+- **Chat filter** (`on` by default): lines with slurs or hate, also in disguise, and spam (the same line three times, more than 8 lines in 15 seconds) are not passed on. Only the writer is told. The third held-back line within 10 minutes mutes them for 10 minutes. Words people talk about, history for example, are fine in chat although they aren't as a name. Swearing counts if **Swearing in names counts too** is on, and so do **Your own forbidden name words**. `slurs`, `spam` or `off` for less.
+- **Mutes** (`!mute`) are for text. Voice goes past the server's rules: players can mute a voice for themselves by clicking the name in chat.
+- **Warnings** (`!warn`): **Warnings before a ban** is `3 1d` by default, the third within 30 days bans for a day. `off` = only warnings.
+- **Reports:** any player can write `!report <name> <what happened>` in chat. Nobody else sees it: it goes to the admins who are on, to the log and to Discord.
+- **Kick idle players after (minutes)**: off by default. `20` = always, `20 full` = only while the server is full or has one place left. A warning comes a minute before. Admins stay. Games that don't send the players' input to the server are left alone.
+- **Reserved places**: that many places stay free for admins and the SteamID64s you write behind the number.
+- **Moderation log on Discord**: a webhook of its own for all of this; empty = the webhook for alerts.
 
 ## Bans
 
@@ -422,5 +454,6 @@ HTTP, so pick `read` unless you need more, and don't reuse a password from elsew
 - **Remove fallen objects** draws an invisible box around the map, the set distance bigger on every side, and removes objects that stay outside it for 5 seconds with no player near. Nothing is added to the map, and players and what they ride are never touched. Leave it off for games played far outside their map (space, endless worlds).
 - **Settle restless objects** puts objects to rest that jitter in place without going anywhere. A push wakes them.
 - **Light particles**: the server only keeps track of how long particles live instead of moving them. Players see no difference.
+- **Warm-up:** right after a start, while nobody is on, the server loads what the first player needs (their model, animations, starting items). Without it that happened at the moment of joining, and the server stood still for seconds. It learns which files those are from the first join of each game (`.supervisor/.warmup.json`). `SBOX_WARM_UP=false` turns it off.
 - **Joining stays quick:** a player's game waits 3 seconds for the server's first answer before it tries again. If the server ever stops for more than a second, the console says "Join watch".
 - What costs a server most: animated characters, moving ragdolls and particle effects. Props that lie still cost next to nothing.

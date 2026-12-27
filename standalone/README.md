@@ -26,6 +26,10 @@ image or egg.
 - **Map rotation:** a list of maps and how many hours each stays; the map changes only while nobody is on. `!maps` shows and changes it.
 - **Mount games:** `gmod hl2 css tf2` gives Sandbox-style servers the content of those games: the egg downloads the files
   (no Steam account needed) and sets the engine up. Hosts can keep one shared copy per node at `/mnt/game-content`.
+- **Player names:** slurs and hate (and, if you want, swearing and words of your own) are renamed or not let in, players can't
+  pose as the server, and `!rename` gives a player another name.
+- **Moderation** ([details](COMMANDS.md#moderation)): bans, mutes, warnings that add up, `!who`, `!report` for players, a filter for slurs
+  and spam in chat, idle players, reserved places, and a log of all of it on Discord.
 - **Players:** banned players (kicked on connect; long lists in `.supervisor/bans.txt`) and an optional allowlist for
   private servers.
 - **Running it:** server.cfg, commands after start, scheduled jobs (restarts, announcements, console commands) with
