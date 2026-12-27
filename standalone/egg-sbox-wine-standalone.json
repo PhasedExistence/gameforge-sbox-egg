@@ -7,7 +7,7 @@
     "exported_at": "2026-12-14T10:42:14+00:00",
     "name": "s&box (Windows build under Wine)",
     "author": "hearth@hostmynet.com",
-    "description": "s&box dedicated server, Windows build running under Wine 11 with the .NET 10/11 Windows runtimes. Use the \"s&box (Linux native)\" egg unless a game misbehaves on Linux: Wine uses about twice the idle CPU. The server installs and updates itself with SteamCMD, without a Steam account (set one only if Steam refuses). Supervisor: crash restarts, update countdowns for players, lobby hosting for menu-only games (Host scene), the panel console sends commands to the server, optional Discord events and chat relay. Give the server two allocations: the game port and the next port up (query).",
+    "description": "s&box dedicated server, Windows build running under Wine 11 with the .NET 10/11 Windows runtimes. Use the \"s&box (Linux native)\" egg unless a game misbehaves on Linux: Wine uses about twice the idle CPU. The server installs and updates itself with SteamCMD, without a Steam account (set one only if Steam refuses). Supervisor: crash restarts, update countdowns for players, lobby hosting for menu-only games (Host scene), the panel console sends commands to the server, optional Discord events and chat relay. One allocation (the game port) is enough; Direct connect needs a second one.",
     "features": [
         "steam_disk_space",
         "pid_limit"
@@ -397,7 +397,7 @@
         },
         {
             "name": "Scheduled jobs",
-            "description": "Repeating jobs, separated by |. Times in UTC. Examples: @daily restart nightly restart | @every 30m say Join our Discord! | 0 */6 * * * console sv_cheats 0. Actions: say, console, restart. More jobs: .supervisor/schedule.txt.",
+            "description": "Repeating jobs, separated by |. Times in the server's time zone (setting Time zone). Examples: @daily restart nightly restart | @every 30m say Join our Discord! | 0 */6 * * * console sv_cheats 0. Actions: say, console, restart. More jobs: .supervisor/schedule.txt.",
             "env_variable": "SBOX_SCHEDULE",
             "default_value": "",
             "user_viewable": true,
@@ -517,7 +517,7 @@
         },
         {
             "name": "Restart warnings",
-            "description": "Minutes before a scheduled restart when players are warned in chat, e.g. 5 1. An empty server restarts at once. Empty = one warning 60 seconds before.",
+            "description": "Minutes before a restart (scheduled, or for an update) when players are warned in chat, e.g. 5 1; also at 30 and 10 seconds. An empty server restarts at once. Empty = one warning 60 seconds before.",
             "env_variable": "RESTART_WARN_MINUTES",
             "default_value": "5 1",
             "user_viewable": true,
@@ -586,6 +586,16 @@
             "field_type": "text"
         },
         {
+            "name": "Restart a frozen server after (minutes)",
+            "description": "When the game stands still this long (an endless loop in a script or add-on: nobody can play or join, but the server is still listed), it is restarted, with a report in .supervisor/crashes/ and on Discord. 0 = off.",
+            "env_variable": "SBOX_FREEZE_MINUTES",
+            "default_value": "5",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:0,1440",
+            "field_type": "text"
+        },
+        {
             "user_viewable": true,
             "user_editable": true,
             "field_type": "text",
@@ -617,7 +627,7 @@
         },
         {
             "name": "Relay send rate",
-            "description": "The most the server sends each player who joins through Steam's relay, in KiB/s (net_send_rate_sdr): 64 to 1048576. Empty = s&box default (1024), which measured best; above about 1300 the relay gets slower, not faster. Never higher than Send rate.",
+            "description": "The most the server sends each player who joins through Steam's relay, in KiB/s (net_send_rate_sdr): 64 to 1048576. Empty = s&box default (1024), which measured best; above about 1300 the relay gets slower, not faster. Never higher than Send rate. Needs s&box newer than 26.12.26.",
             "env_variable": "SBOX_RELAY_SEND_RATE",
             "default_value": "",
             "rules": "nullable|integer|between:64,1048576",
@@ -637,7 +647,7 @@
         },
         {
             "name": "Impact sounds for everyone",
-            "description": "true: the sound of things hitting each other is also sent to the other players (s&box default). false saves traffic on servers with a lot of physics; everyone still hears what moves on their own computer.",
+            "description": "true: the sound of things hitting each other is also sent to the other players (s&box default). false saves traffic on servers with a lot of physics; everyone still hears what moves on their own computer. Needs s&box newer than 26.12.26.",
             "env_variable": "SBOX_IMPACT_SOUNDS",
             "default_value": "true",
             "user_viewable": true,
@@ -737,7 +747,7 @@
         },
         {
             "name": "Direct connect",
-            "description": "true lets players join by IP:port without Steam's relay (net_hide_address 0): lower ping (17 ms vs 34 ms in our test). The relay hides the server's IP; direct connect shows it.",
+            "description": "true lets players join by IP:port without Steam's relay (net_hide_address 0): lower ping (17 ms vs 34 ms in our test). The relay hides the server's IP; direct connect shows it. Needs a second allocation: the game port + 1, or the one in Query port.",
             "env_variable": "SBOX_DIRECT_CONNECT",
             "default_value": "false",
             "user_viewable": true,
@@ -827,7 +837,7 @@
         },
         {
             "name": "Update check (seconds)",
-            "description": "How often a running server checks Steam for a new s&box build (0 = never). Players get 10/5/1 minute warnings.",
+            "description": "How often a running server checks Steam for a new s&box build (0 = never).",
             "env_variable": "UPDATE_CHECK_SECONDS",
             "default_value": "300",
             "user_viewable": true,
@@ -887,7 +897,7 @@
         },
         {
             "name": "Query port",
-            "description": "Server-list port (UDP). Empty = game port + 1. This server needs that port as a second allocation in the panel: s&box asks it for the player list and lists servers that don't answer last.",
+            "description": "Port (UDP) on which the server answers the server list. Empty = the game port, so one allocation is enough. With Direct connect the list needs a port of its own: empty = game port + 1, which then has to be a second allocation of this server. s&box lists servers that don't answer last.",
             "env_variable": "SBOX_QUERY_PORT",
             "default_value": "",
             "user_viewable": true,
@@ -1047,7 +1057,7 @@
         },
         {
             "name": "Time zone",
-            "description": "Time zone for the game's own clock and logs, e.g. America/Toronto. Scheduled jobs use UTC.",
+            "description": "Time zone for scheduled jobs, update times, logs and the game's own clock, e.g. America/Toronto. Empty = UTC.",
             "env_variable": "SERVER_TZ",
             "default_value": "UTC",
             "user_viewable": true,

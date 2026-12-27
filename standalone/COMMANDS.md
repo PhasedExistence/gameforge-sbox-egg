@@ -17,7 +17,7 @@ Type these in your panel's console. Anything **without** `!` still goes straight
 | `!profile` / `!profile 15` | Records a profiler capture (1-30 s, default 5) and lists the slowest code with source files. Saved as a `.sprof` file you can download from the Files tab. |
 | `!lag` | Lag report: frame times, recent stalls, how long joins took, and the last automatic profiler capture. |
 | `!errors` | Errors since the server started, grouped by kind, with counts. `!errors all` adds warnings, `!errors warnings` shows only warnings, `!errors clear` resets the counts. |
-| `!players` | Who is on right now, with Steam IDs. |
+| `!players` | Who is on right now, with Steam IDs. `!players history`: how many different players came in the last day, week and month, how many were new, the most at once, how long they stay. |
 | `!ban [here] <player> [time] [reason]` | Bans and kicks. The player is a name (quotes if it has spaces) or a SteamID64, also someone who left. Time: `30m`, `12h`, `7d`, `2w` or `forever` (the default). Example: `!ban "Bad Guy" 7d prop spam`. |
 | `!unban [here] <SteamID64 or name>` | Lifts a ban. |
 | `!bans [words]` | Who is banned, until when, why and by whom. Words search the list. |
@@ -351,6 +351,18 @@ and the egg leaves it alone.
 When the server process dies, the egg writes `.supervisor/crashes/crash-<time>.txt` with the reason in plain words
 (`out of memory: the container's memory limit killed it`, `killed (SIGKILL)`, `segfault`...), puts that reason in the
 console and the Discord alert, and restarts the server as before. `!crashes` lists them.
+
+**A game that stands still** (an endless loop in a script or add-on, two parts waiting for each other) doesn't crash: the
+server stays in the list, but nobody can play or join. The egg notices when the game hasn't finished a frame for
+**Restart a frozen server after (minutes)**, 5 by default, asks it once more, and restarts it when there is no answer. The
+report in `.supervisor/crashes/` says whether the game was busy (a loop) or waiting. Long loads don't count: it starts watching
+once the game has loaded.
+
+**A game that doesn't load** leaves s&box running with nothing in it. The console then says `THE GAME DID NOT LOAD` with the
+reason s&box gave; for a project from GitHub or an upload that is mostly a missing compiled file (names ending in `_c`).
+
+**Launch settings nobody knows:** s&box ignores a setting it doesn't have without a word. After each start the console lists
+those from **Extra launch settings** and `server.cfg` (`[settings] ...`), so a typing error doesn't stay hidden.
 
 ## Remote MCP: connect an AI agent to your server
 

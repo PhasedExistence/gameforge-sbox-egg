@@ -14,7 +14,7 @@ with SteamCMD. The older Wine egg with a baked-in server is in the rest of this 
 2. Import it:
    - Pterodactyl: Admin → Nests → Import Egg.
    - Pelican: Admin → Eggs → Import. Pelican can also import from the release link and check it for newer versions.
-3. Create the server with two allocations: the game port, and the next port up for queries.
+3. Create the server with one allocation, the game port. Only **Direct connect** (join by IP) needs a second one, the next port up.
 
 The server installs s&box with SteamCMD on first start and updates it on restart, so engine updates don't need a new
 image or egg.
@@ -74,6 +74,8 @@ image or egg.
 - **Steam Guard in the console:** when Steam asks for a code, type `!guard 12345` in the console; no restart race.
 - **Status page:** a read-only page and `/status` JSON on the web port for your website or Discord bot.
 - **Server type presets:** public, private, dev or event, filling in sensible settings you haven't changed.
+- **Frozen servers restart:** when the game stands still for five minutes (an endless loop in a script or add-on), it is
+  restarted, with a report that says what the game was doing.
 - **Crash reports:** every crash gets a report with the reason in plain words (out of memory, killed, segfault...);
   `!crashes` lists them.
 - **Smaller backups:** a `.pteroignore` keeps the s&box install, caches and logs out of panel backups.
