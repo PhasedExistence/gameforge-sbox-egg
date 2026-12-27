@@ -298,7 +298,7 @@
         },
         {
             "name": "Game server token (GSLT)",
-            "description": "Steam game server login token for a lasting server identity (steamcommunity.com/dev/managegameservers, app 590830). Optional, but recommended for a local or GitHub project: without it players download its files again after every restart.",
+            "description": "Steam game server login token. Without one s&box lists your server below every server that has one (since 26 December 2026), and it gets a new identity at every start, so players of a local or GitHub project download its files again. Free, one per server: steamcommunity.com/dev/managegameservers, app 590830.",
             "env_variable": "SBOX_GSLT",
             "default_value": "",
             "user_viewable": true,
@@ -348,7 +348,7 @@
         },
         {
             "name": "Extra launch settings",
-            "description": "Extra launch settings, added as-is, e.g. +sv_cheats 0. Quotes work; nothing here runs as a command. More, one per line: .supervisor/extra-args.txt. Settings file: core/cfg/server.cfg (run at boot).",
+            "description": "Extra launch settings, added as-is, e.g. +sv_cheats 0. Quotes work; nothing here runs as a command. More, one per line: .supervisor/extra-args.txt. Settings file: core/cfg/server.cfg (run at boot). Commands marked as cheats only run here together with +sv_cheats 1.",
             "env_variable": "SBOX_ARGS",
             "default_value": "",
             "user_viewable": true,
@@ -408,12 +408,32 @@
         },
         {
             "name": "Welcome message",
-            "description": "Said in chat about 10 seconds after a player connects; {name} becomes their name, e.g. Welcome {name}! Rules: no griefing. Empty = off.",
+            "description": "Said in chat, as SYSTEM, about 10 seconds after a player connects; {name} becomes their name, e.g. Welcome {name}! Rules: no griefing. Empty = off.",
             "env_variable": "SBOX_WELCOME",
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:200",
+            "field_type": "text"
+        },
+        {
+            "name": "Server's name in chat",
+            "description": "In front of everything the server says in the game chat: restart and update warnings, the welcome message, scheduled messages, ban answers and lines you type with say. Empty = SYSTEM.",
+            "env_variable": "SBOX_CHAT_NAME",
+            "default_value": "SYSTEM",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:24",
+            "field_type": "text"
+        },
+        {
+            "name": "Players who pose as the server",
+            "description": "A player whose name reads as the server (SYSTEM, the name above or your network name, also with look-alike letters): warn tells everyone in chat that this isn't the server, kick removes them, off does nothing. Admins are left alone.",
+            "env_variable": "SBOX_NAME_GUARD",
+            "default_value": "warn",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:warn,kick,off",
             "field_type": "text"
         },
         {
@@ -518,7 +538,7 @@
         },
         {
             "name": "Relay send rate",
-            "description": "The most the server sends each player who joins through Steam's relay, in KiB/s (net_send_rate_sdr): 64 to 1048576. Empty = s&box default (1024), which measured best; above about 1300 the relay gets slower, not faster. Never higher than Send rate. Needs an s&box version newer than 26.12.18; older ones ignore it.",
+            "description": "The most the server sends each player who joins through Steam's relay, in KiB/s (net_send_rate_sdr): 64 to 1048576. Empty = s&box default (1024), which measured best; above about 1300 the relay gets slower, not faster. Never higher than Send rate.",
             "env_variable": "SBOX_RELAY_SEND_RATE",
             "default_value": "",
             "rules": "nullable|integer|between:64,1048576",
@@ -718,7 +738,7 @@
         },
         {
             "name": "s&box update apply",
-            "description": "What happens when Steam has a newer s&box server build. restart: update right away (players get a countdown; none when empty). when-empty: update once nobody is on. next-restart: install at the next restart. scheduled: at the Scheduled update time. manual: wait for !updates apply. off: don't look. Any restart installs a waiting build first. Players whose s&box already updated may not be able to join an older server, so restart is safest for public servers.",
+            "description": "What happens when Steam has a newer s&box server build. restart: update right away (players get a countdown; none when empty). when-empty: update once nobody is on. next-restart: install at the next restart. scheduled: at the Scheduled update time. manual: wait for !updates apply. off: don't look. Any restart installs a waiting build first. Steam updates players by itself, and after many updates they can't join an older server, so restart is best for public servers.",
             "env_variable": "SBOX_UPDATE_APPLY",
             "default_value": "restart",
             "user_viewable": true,
@@ -768,7 +788,7 @@
         },
         {
             "name": "Query port",
-            "description": "Server-list query port. Empty = game port + 1 (give the server that allocation too).",
+            "description": "Server-list port (UDP). Empty = game port + 1. This server needs that port as a second allocation in the panel: s&box asks it for the player list and lists servers that don't answer last.",
             "env_variable": "SBOX_QUERY_PORT",
             "default_value": "",
             "user_viewable": true,
@@ -908,7 +928,7 @@
         },
         {
             "name": "Network name",
-            "description": "Your community or host name, used in ban messages, the default server name and Discord footers, and players can't take it as their name.",
+            "description": "Your community or host name, used in ban messages, the default server name and Discord footers. Players who take it as their name are treated as set in \"Players who pose as the server\".",
             "env_variable": "SBOX_NETWORK_NAME",
             "default_value": "",
             "user_viewable": true,

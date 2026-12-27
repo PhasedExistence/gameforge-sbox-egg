@@ -400,6 +400,13 @@ HTTP, so pick `read` unless you need more, and don't reuse a password from elsew
 | MCP token | empty | Secret for AI agents (24+ characters). |
 | MCP access | read | `read`, `console` or `full`. |
 
+## What the server says in chat
+
+- Everything the server says starts with **SYSTEM:** and has no player name or picture beside it: restart and update warnings, the welcome message, scheduled messages, ban answers, and what you type in the console with `say hello`. Another name: **Server's name in chat**.
+- **Players who pose as the server** decides what happens when somebody joins as `SYSTEM`, the name above or your network name, also with look-alike letters or as `[SYSTEM]`: `warn` (default) tells everyone in chat that this isn't the server, `kick` removes them, `off` does nothing. Admins are left alone. Names with line breaks in them only come from a changed game and are kicked unless this is `off`.
+- With the chat relay, lines from Discord start with a speech bubble. Somebody called SYSTEM on Discord appears as "Discord user".
+- Your own scripts (`scripts/*.cs`, `!cs`) say what you write. `Sandbox.Platform.Chat.Say` works, but players see it as a message from an unknown player.
+
 ## Bans
 
 - **Where to type it:** the panel console and the game chat. In chat, `!ban`, `!unban`, `!bans` and `!kick` work for admins (**Admins** setting) who have the `ban` / `kick` permission, which is the default. Everyone sees the line they type.
