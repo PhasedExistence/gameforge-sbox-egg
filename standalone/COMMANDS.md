@@ -361,6 +361,10 @@ once the game has loaded.
 **A game that doesn't load** leaves s&box running with nothing in it. The console then says `THE GAME DID NOT LOAD` with the
 reason s&box gave; for a project from GitHub or an upload that is mostly a missing compiled file (names ending in `_c`).
 
+**A quieter console:** Steam and s&box write some lines at every healthy start that look like errors (`[S_API FAIL]`,
+`dlopen failed`); the console leaves them out. A line that keeps coming is shown five times and then counted. Everything is
+in `.supervisor/server.log` (at most 50 MB, the older part in `server.log.1`). **Hide console lines** = `none` shows it all.
+
 **Launch settings nobody knows:** s&box ignores a setting it doesn't have without a word. After each start the console lists
 those from **Extra launch settings** and `server.cfg` (`[settings] ...`), so a typing error doesn't stay hidden.
 
@@ -454,6 +458,8 @@ All of this is for the text chat s&box itself shows; a game with a chat of its o
 ## Bans
 
 - **Where to type it:** the panel console and the game chat. In chat, `!ban`, `!unban`, `!bans` and `!kick` work for admins (**Admins** setting) who have the `ban` / `kick` permission, which is the default. Everyone sees the line they type.
+- **What the panel console shows:** every mute, warning, kick, ban or rename an admin makes in the game chat, what the chat filter does and every `!report`, as a line starting with `[mod]`. All of it is kept in `.supervisor/bans-audit.jsonl`.
+- **Renamed players** are found by both names, the Steam name and the one everybody sees.
 - A ban also counts for accounts that borrow the game from a banned player (Steam Family Sharing).
 - **One list for several servers:** set **Shared ban list** (an https address) and **Shared ban list token** on each. A ban on one then counts on all, usually within a minute. `!ban here ...` keeps a ban on this server; `!unban here ...` lets someone in here although the shared list bans them.
 - When the shared list can't be reached, the last copy stays in force, and new bans work here at once and are sent later.

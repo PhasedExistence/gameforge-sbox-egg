@@ -547,7 +547,7 @@
         },
         {
             "name": "Hide console lines",
-            "description": "Lines matching this pattern (extended regex) are hidden from the panel console only; the log keeps them. e.g. Shader|Texture compiled",
+            "description": "Lines matching this pattern (extended regex) are hidden from the panel console only; the log keeps them. e.g. Shader|Texture compiled. Steam's false alarms at a start are always left out and lines that keep coming are counted; none = show everything.",
             "env_variable": "SBOX_CONSOLE_FILTER",
             "default_value": "",
             "user_viewable": true,
