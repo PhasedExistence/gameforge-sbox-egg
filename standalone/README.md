@@ -20,8 +20,10 @@ The server installs s&box with SteamCMD on first start and updates it on restart
 image or egg.
 
 ## Panel variables
-- **Game:** game or map, server name, max players, password, game server token, Workshop collection or items, host scene
-  for menu-only games, s&box branch.
+- **Game:** game or map, server name, max players, password, game server token, Workshop collection or items, s&box branch.
+- **Any game** ([details](COMMANDS.md#games-that-need-something-special)): a game that waits in its menu gets its server
+  opened by the egg, one that names no number of players gets 32 places instead of "Server Full", one that closes servers it doesn't know
+  says so in the console. `!game` tells what works with yours.
 - **Admins:** SteamID64s written to the engine's `config/users.json`, with the permissions you choose.
 - **Map rotation:** a list of maps and how many hours each stays; the map changes only while nobody is on. `!maps` shows and changes it.
 - **Mount games:** `gmod hl2 css tf2` gives Sandbox-style servers the content of those games: the egg downloads the files
@@ -46,7 +48,7 @@ image or egg.
   still need compiling in the editor before you upload them.
 - **Remote control:** Source RCON on an extra port (password, lockout after wrong tries, every command logged).
 - **Panel commands, monitoring and AI agents** ([full list: COMMANDS.md](COMMANDS.md)): type `!help` in the panel console.
-  `!status`, `!perf`, `!profile` (records the slowest code with source files), `!lag`, `!errors`, `!net`, `!players`, `!cs` (C# in the live game).
+  `!status`, `!perf`, `!profile` (records the slowest code with source files), `!lag`, `!errors`, `!net`, `!players`, `!where`, `!events`, `!graph`, `!cs` (C# in the live game).
   An error watch groups every warning and error by kind (`.supervisor/errors.log`); a lag watch times every server frame,
   logs stalls (`.supervisor/lag.log`) and records a profiler capture by itself when lag repeats; both can alert Discord.
   C# startup scripts in `scripts/` run after every game load. Remote MCP lets an AI agent (Claude Code or any MCP client)
@@ -63,8 +65,8 @@ image or egg.
   a code change still restarts when you choose.
   A build that fails to install is reported once instead of retried in a loop. Staging installs without a Steam account too; if Steam refuses,
   Linux updates take longer and need ~10 GB of free space (see COMMANDS.md).
-- **Catalog:** a page on the web port (`/catalog`) to pick the game and map from sbox.game and add Steam Workshop
-  add-ons (Public or Unlisted); clearing it goes back to the panel settings. Also `!catalog` in the console.
+- **Games and maps** ([details](COMMANDS.md#catalog-pick-games-maps-and-add-ons)): a page on the web port (`/catalog`) with every game and map on sbox.game, Workshop add-ons, and
+  what ran on this server before, to change the game with two taps, for admins of the moderator page. Also `!catalog` in the console.
 - **Stays in the server list:** games with long names and scene paths no longer drop out of the in-game server list
   (Steam cuts game tags at 127 bytes; the egg reorders them after each load when needed). `!disk` shows what fills the disk.
 - **Test copy:** `!test start` runs a second copy of the game beside the live server (shared install, own saves and
@@ -72,7 +74,16 @@ image or egg.
 - **Polite to Steam, sbox.game, GitHub and Discord:** rate limits respected, retries with growing waits.
 - **Fast downloads:** SteamCMD is kept on IPv4, where Steam's downloads are many times faster than over IPv6.
 - **Steam Guard in the console:** when Steam asks for a code, type `!guard 12345` in the console; no restart race.
-- **Status page:** a read-only page and `/status` JSON on the web port for your website or Discord bot.
+- **Moderator page** ([details](COMMANDS.md#moderator-page)): your moderators sign in on the web port, also from a phone, and see the world from
+  above with everybody in it, live and up to a day back, the chat, reports, notes and everything that happened; they can warn, mute, kick
+  and ban, without access to the panel. Works with any game, and shows what the game itself keeps about a player: job, team, money, score, god mode.
+- **Https for these pages** ([details](COMMANDS.md#https)): a certificate in the file manager, a block for the panel's web server, or a free Cloudflare
+  tunnel that needs no extra port at all.
+- **Event log** ([details](COMMANDS.md#event-log)): joins, chat, deaths, who built or took what, moderation, restarts, changed settings, lag:
+  everything that happens, sorted by category and day, in plain files, in the console (`!events`) and on the moderator page.
+- **Status page:** a read-only page with graphs of players and lag, and `/status` JSON on the web port for your website or Discord bot.
+- **A word before something runs out:** memory that will be full soon, little disk space, a processor limit that slows the game down; and
+  if you like, the last 24 hours as a graph and a few lines on Discord every day.
 - **Server type presets:** public, private, dev or event, filling in sensible settings you haven't changed.
 - **Frozen servers restart:** when the game stands still for five minutes (an endless loop in a script or add-on), it is
   restarted, with a report that says what the game was doing.
@@ -88,6 +99,8 @@ Each variable's description in the panel explains it.
 ## Files the server writes for you
 - `.supervisor/game-settings.txt`: every setting and command the running game defines, with current values and help,
   refreshed each start. Set any of them in Extra launch settings or `core/cfg/server.cfg`.
+- `.supervisor/events/`: everything that happened, by category and day.
+- `.supervisor/history/`: the numbers behind the graphs, a line a minute.
 - `.supervisor/players.log`: every join and leave (time, SteamID64, name).
 - `.supervisor/supervisor.log`: starts, stops, updates, crashes and what the panel variables did.
 - `.supervisor/crashes/`: a report for each crash.
@@ -96,6 +109,7 @@ Each variable's description in the panel explains it.
 ## Licence
 The standalone eggs and the GameForge s&box images are licensed under the
 [PolyForm Noncommercial License 1.0.0](LICENSE): free for personal, hobby, educational and other non-commercial use.
+The web pages use the typeface B612 (The B612 Project Authors, SIL Open Font License 1.1, its text is in the image beside the fonts).
 
 **Commercial use needs written permission.** That includes selling or renting servers that run these eggs or images,
 or building a hosting product on them. Ask at hearth@hostmynet.com.

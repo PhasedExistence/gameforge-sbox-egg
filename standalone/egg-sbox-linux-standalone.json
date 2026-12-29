@@ -307,7 +307,7 @@
         },
         {
             "name": "Host scene",
-            "description": "For games that only host from their menu: a scene to load once the game has loaded (e.g. scenes/main.scene), or 'auto' to find the game's own. Leave empty otherwise.",
+            "description": "Many games wait in their menu and open no server by themselves. Empty: the egg then opens one with the scene people play in, which it finds itself. A scene of the game (e.g. scenes/main.scene) if that was the wrong one: the console lists them. off: leave the game in its menu.",
             "env_variable": "SBOX_HOST_SCENE",
             "default_value": "",
             "user_viewable": true,
@@ -476,6 +476,26 @@
             "field_type": "text"
         },
         {
+            "name": "Moderators (web page)",
+            "description": "Name and password for each moderator, e.g. anna:first long password, ben:second long password (12 characters or more, no commas or semicolons). They sign in at http://<server ip>:<Web port>/mod, also on a phone: a live map of the world from above with everybody on it (and up to a day back), chat, reports, notes, warn, mute, kick, ban, the event log and graphs. No console, files or settings. A * in front makes an admin of that page, e.g. *chris:third long password: also restarts, the map, errors, crash reports and the console to read. Needs the Web port, or \"Https for the web pages\" = tunnel.",
+            "env_variable": "SBOX_MOD_PASSWORDS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:2000",
+            "field_type": "text"
+        },
+        {
+            "name": "Live map",
+            "description": "true: the moderator page shows the world from above (felt out with rays in the game: a server has no graphics) and where everybody is, live and up to 24 hours back. Costs next to nothing while nobody looks. Also for !where. false: no positions are read or kept.",
+            "env_variable": "SBOX_LIVE_MAP",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
             "name": "Bad names",
             "description": "Slurs and hate in player names, also written with digits, dots or look-alike letters. smart = slurs are not let in (the message says why; the third try in a day is a ban for a day), your own words below and swearing are renamed; rename = all of them are shown as \"Player 1234\", with a drawn picture in chat; kick = none of them are let in; off.",
             "env_variable": "SBOX_NAME_FILTER",
@@ -586,8 +606,28 @@
             "field_type": "text"
         },
         {
+            "name": "Event log",
+            "description": "on: everything that happens is written down by category and day in .supervisor/events/: joins, chat, moderation, deaths, damage, building, items, whatever else the game tells about, starts, changed settings, lag, errors, sign-ins. !events in the console, or the moderator page. all = also what no player did (animals, machines, objects of the game). off = nothing.",
+            "env_variable": "SBOX_EVENT_LOG",
+            "default_value": "on",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:on,all,off",
+            "field_type": "text"
+        },
+        {
+            "name": "Keep the event log (days)",
+            "description": "Older days are deleted, and the oldest ones earlier if all of it takes more than 400 MB.",
+            "env_variable": "SBOX_EVENT_DAYS",
+            "default_value": "30",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:1,3650",
+            "field_type": "text"
+        },
+        {
             "name": "Restart a frozen server after (minutes)",
-            "description": "When the game stands still this long (an endless loop in a script or add-on: nobody can play or join, but the server is still listed), it is restarted, with a report in .supervisor/crashes/ and on Discord. 0 = off.",
+            "description": "When the game stands still this long (an endless loop in a script or add-on: nobody can play or join, but the server is still listed), it is restarted, with a report in .supervisor/crashes/ and on Discord. When s&box's network code has locked up (a known s&box problem) it only takes 90 seconds. 0 = off.",
             "env_variable": "SBOX_FREEZE_MINUTES",
             "default_value": "5",
             "user_viewable": true,
@@ -927,7 +967,7 @@
         },
         {
             "name": "Web port",
-            "description": "An extra allocation's port for the server's small web endpoint: the read-only status page (http://<server ip>:<port>/ and JSON at /status, for your website or Discord bot), the MCP endpoint for AI agents (/mcp, needs the MCP token) and the GitHub webhook (/github). Empty = off. Must differ from the game, query and RCON ports.",
+            "description": "An extra allocation's port for the server's small web endpoint: the read-only status page (http://<server ip>:<port>/ and JSON at /status, for your website or Discord bot), the moderator page (/mod, needs Moderators), the MCP endpoint for AI agents (/mcp, needs the MCP token) and the GitHub webhook (/github). Empty = off, unless \"Https for the web pages\" is tunnel. Must differ from the game, query and RCON ports.",
             "env_variable": "SBOX_WEB_PORT",
             "default_value": "",
             "user_viewable": true,
@@ -937,12 +977,52 @@
         },
         {
             "name": "Status page",
-            "description": "true: the Web port shows a read-only status page: name, online/offline, game, map, player count, s&box version, uptime. No player names, addresses or settings. false: only /mcp and /github answer.",
+            "description": "true: the Web port shows a read-only status page: name, online/offline, game, map, player count, s&box version, uptime, and graphs of players and lag. No player names, addresses or settings. false: only the other pages answer.",
             "env_variable": "SBOX_STATUS_PAGE",
             "default_value": "true",
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Graphs on the status page",
+            "description": "true: the status page shows how many players were on and how the server ran over the last day, week and month (also as JSON at /status/history, for your website). false: only the facts of now. The moderator page has the graphs either way.",
+            "env_variable": "SBOX_STATUS_GRAPHS",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Https for the web pages",
+            "description": "So that nobody on the way can read the moderators' passwords. auto: https on the Web port itself as soon as there is a certificate: certs/fullchain.pem and certs/privkey.pem in the file manager; plain http without one. tunnel: a free https address from Cloudflare (trycloudflare.com), without a Web port, a domain or an account; the address is a new one after every start and goes to the console, !web and the moderation log on Discord. The traffic then goes through Cloudflare, who promise no uptime for these. off: plain http.",
+            "env_variable": "SBOX_WEB_HTTPS",
+            "default_value": "auto",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|in:auto,tunnel,off",
+            "field_type": "text"
+        },
+        {
+            "name": "Cloudflare tunnel token",
+            "description": "For an https address that stays, with a domain of your own: in Cloudflare's dashboard under Networks > Tunnels create a tunnel, copy its token (or the whole line it stands in) here, and give it a public hostname with the service http://localhost:<Web port>, or http://localhost:8080 when there is no Web port. Empty = not used.",
+            "env_variable": "SBOX_WEB_TUNNEL_TOKEN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:1000",
+            "field_type": "text"
+        },
+        {
+            "name": "Web pages address (https)",
+            "description": "Only if a proxy of your own does the https in front of the Web port (the panel's web server, Caddy, a domain ...): its address, e.g. https://play.example.com. Then the pages send visitors there, and reports on Discord have a link that opens the moderator page's map at that moment. Not needed with a certificate or a tunnel: those addresses are known.",
+            "env_variable": "SBOX_WEB_URL",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255|starts_with:https://",
             "field_type": "text"
         },
         {
@@ -967,7 +1047,7 @@
         },
         {
             "name": "Catalog page",
-            "description": "true (default): a page on the web port (/catalog) to browse sbox.game games and maps and add Steam Workshop add-ons, signed in with the MCP token. Picks go in config/catalog.json and override Game, Map and Workshop items until cleared (!catalog clear). Also in the console: !catalog. false: page off.",
+            "description": "true (default): a page on the web port (/catalog) to browse sbox.game games and maps and add Steam Workshop add-ons, for admins of the moderator page (a * before the name in Moderators) or with the MCP token. Picks go in config/catalog.json and override Game, Map and Workshop items until cleared (!catalog clear). Also in the console: !catalog. false: page off.",
             "env_variable": "SBOX_CATALOG",
             "default_value": "true",
             "user_viewable": true,
@@ -1033,6 +1113,16 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Daily summary (Discord)",
+            "description": "A time such as 09:00 (24-hour clock, in the server's time zone): once a day the last 24 hours on Discord: a picture with the graph of players and lag, and a few lines about players, lag, restarts and moderation. !summary discord sends it at once. Empty = none. !summary shows it in the console at any time.",
+            "env_variable": "SBOX_DAILY_SUMMARY",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|regex:/^[0-2]?[0-9]:[0-5][0-9]$/",
             "field_type": "text"
         },
         {

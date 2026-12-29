@@ -12,12 +12,17 @@ Type these in your panel's console. Anything **without** `!` still goes straight
 |---|---|
 | `!help` | Lists every command. `!help profile` explains one. |
 | `!status` | Game, scene, s&box version, when it started, players, memory, what the server spends its time on, error and warning counts. |
+| `!game` | What this server can do with the game that runs: places, map, what the game keeps about players, its round, its own events and settings, and what to look out for. No addresses, no players: made to be sent on when you ask somebody for help. |
 | `!perf` | Performance right now: frame rate and slow frames (from the lag watch), main thread time per category (Physics, Update, Network, UI...), memory, garbage collection. |
 | `!net` / `!net 10` | Connections with ping, quality and bandwidth. With seconds: which RPCs and synced values cost the most bandwidth over that time. |
 | `!profile` / `!profile 15` | Records a profiler capture (1-30 s, default 5) and lists the slowest code with source files. Saved as a `.sprof` file you can download from the Files tab. |
 | `!lag` | Lag report: frame times, recent stalls, how long joins took, and the last automatic profiler capture. |
 | `!errors` | Errors since the server started, grouped by kind, with counts. `!errors all` adds warnings, `!errors warnings` shows only warnings, `!errors clear` resets the counts. |
 | `!players` | Who is on right now, with Steam IDs. `!players history`: how many different players came in the last day, week and month, how many were new, the most at once, how long they stay. |
+| `!events [category, player or words] [n]` | The [event log](#event-log): the last 20 things that happened, or n. `!events chat`, `!events moderation 50`, `!events Bobby`. |
+| `!where [player]` | Where a player is right now: place, health, speed, what they sit in, whether there is a roof over them. Without a name everybody. |
+| `!graph [hours]` | Players, frame rate, lag, processor and memory over the last 24 hours (or n) as small graphs in the console. |
+| `!summary [hours] [discord]` | The last 24 hours (or n) in a few lines: players, lag, restarts, moderation. `!summary discord` posts it on Discord now, with the graph as a picture; every day with **Daily summary (Discord)**. |
 | `!ban [here] <player> [time] [reason]` | Bans and kicks. The player is a name (quotes if it has spaces) or a SteamID64, also someone who left. Time: `30m`, `12h`, `7d`, `2w` or `forever` (the default). Example: `!ban "Bad Guy" 7d prop spam`. |
 | `!unban [here] <SteamID64 or name>` | Lifts a ban. |
 | `!bans [words]` | Who is banned, until when, why and by whom. Words search the list. |
@@ -40,6 +45,7 @@ Type these in your panel's console. Anything **without** `!` still goes straight
 | `!guard 12345` | The Steam Guard code, when the console asks for it while signing in to Steam (Wine build). See [Steam Guard](#steam-guard). |
 | `!cs <code>` | Runs C# in the live game. `!cs Game.ActiveScene.Name` or `!cs return Connection.All.Count();`. Can be turned off with **Console C#**. |
 | `!scripts` / `!scripts run` | Lists the startup scripts, or runs them again now (`!scripts run 02-motd.cs` for one). |
+| `!web [log]` | The addresses of the status page, the moderator page and the AI port, whether they are https, until when the certificate is good. See [Https](#https). |
 | `!mcp tools` / `!mcp call <tool> {json}` | The engine's tools directly: list every toolset, or call any tool, e.g. `!mcp call perf_memory {"limit":5}`. |
 
 ### Reading the numbers
@@ -72,6 +78,10 @@ Type these in your panel's console. Anything **without** `!` still goes straight
 | `.supervisor/errors.log` | Every new kind of warning or error with its full text and stack trace, plus an hourly "most frequent" summary. |
 | `.supervisor/lag.log` | Every stall (time, length, players, scene) and every automatic or `!profile` capture with the slowest code. |
 | `.supervisor/players.log` | Joins and leaves with Steam IDs; the Steam name in brackets when somebody is shown under another one. |
+| `.supervisor/events/<category>/<day>.log` | The [event log](#event-log): everything that happened, a folder for each category and a file for each day. |
+| `.supervisor/history/<day>.csv` | The numbers behind the graphs, a line a minute; opens in Excel. Kept for 90 days. |
+| `.supervisor/track/` | Where the players were in the last 24 hours, for the moderator page's way back in time. Not in panel backups. |
+| `.supervisor/notes.json`, `watched.json` | The moderators' notes about players, and whom they want to be told about. |
 | `.supervisor/names.json` | Who is called something else (`!rename`) and who may use any name (`!names allow`). |
 | `.supervisor/bans-audit.jsonl` | Everything moderation did, with time and who: bans, kicks, mutes, warnings, reports, held-back chat lines, names turned away, idle players. |
 | `.supervisor/mutes.json`, `warnings.json` | Who is muted until when, and the warnings of the last 30 days. |
@@ -105,13 +115,51 @@ return "players: " + Connection.All.Count(c => !c.IsHost);
   capture by itself, at most every 15 minutes, so you can see *which code* caused it even if you weren't watching.
 - **Discord alerts**: set the egg's Discord webhook and new errors and lag reports are posted there, batched, at most
   every 10 minutes.
+- **Before something runs out**: memory that is nearly full, or that grows so fast that it will be full within an hour and a half
+  (with the time it has left), less than 2 GB of disk space, and a processor limit that slows the game down are said in the console
+  as `[health]`, in the event log and on Discord, once every six hours at most.
+- **Daily summary (Discord)**: a time such as `09:00`, and once a day the last 24 hours come as a few lines: how many different
+  players, how many for the first time, lag, restarts and crashes, moderation, with a picture of the day (players and the longest
+  pauses). `!summary discord` sends it at once, to see whether it arrives.
+
+## Event log
+
+Everything that happens on the server is written down, sorted and kept for 30 days (**Keep the event log (days)**). Read it with
+`!events`, on the [moderator page](#moderator-page), or as plain text files in `.supervisor/events/`, one folder per category and one
+file per day. A line has the time, what happened, the SteamIDs of who took part and the place in the world, with tabs between them.
+
+| Folder | What is in it |
+|---|---|
+| `players` | Joins (and who was here for the first time), leaves and how long they stayed, new names, and who did not get in, with the reason ("Server Full", a wrong password, what the game answered). |
+| `chat` | The text chat, also lines that were held back and why, and what the server said. |
+| `mod` | Bans, kicks, mutes, warnings, reports, renames, by whom and why; and what a game's own admin menu tells. |
+| `life` | Spawns and deaths: who, by whom, with what. |
+| `damage` | Who was hurt by whom, added up over a few seconds. |
+| `objects` | What players spawned, built, undid or removed. |
+| `items` | Weapons and items picked up, dropped, bought. |
+| `moves` | Jumps, getting in and out of seats and the like. |
+| `game` | Whatever else the game tells about. |
+| `server` | Starts, stops, crashes, updates, scheduled jobs, **settings that were changed in the panel**, what was typed in the console, warnings about memory and disk. |
+| `lag` | Every time the game stood still, how long, and with how many players on. |
+| `errors` | New kinds of errors and warnings. |
+| `access` | Sign-ins on the web pages, AI agents and RCON, with their addresses. |
+
+- What happens inside the game comes from the game itself: s&box tells about hits and deaths, and a game can publish events of its own
+  for add-ons (Sandbox has about 60: spawning, tools, undo, picking things up ...). The egg listens to all of them. A game that
+  publishes nothing still shows joins, chat, deaths (from the players' health) and new objects with their owner.
+- The same thing again within ten seconds is counted, not written again, and an event that comes more than 200 times a minute is only
+  counted for the rest of it. A category stops at 20 MB a day; all of it together stays below 400 MB, the oldest days go first.
+- Passwords and tokens are never written: they are cut out of typed commands, and a changed secret only shows as changed.
+- **Event log** = `all` also writes what no player did (animals and machines that get hurt, objects the game makes); `off` writes nothing.
+- The log holds what players wrote and did. If you run a community in the EU, say so in your rules and keep it no longer than you need.
 
 ## Deploy from GitHub
 
 **Run as package** (`GIT_PACKAGE`, e.g. `republicrp.galactic_roleplay_v2`): a repository's `.sbproj` often says Org
 `local`, which would make the server a different game from the published one (other save folder, every asset downloaded
 from the server instead of Steam's CDN). With Run as package the server runs the repository's code under the published
-name; the repository itself is not changed. **`!git branch <name>`** switches branches right away (with Dev mode on,
+name; the repository itself is not changed. A copy of Facepunch's Sandbox still calls itself `facepunch.sandbox`, and s&box, which brings
+that game along itself, refuses a second one of the name: it runs as `local.sandbox` unless you give another name here. **`!git branch <name>`** switches branches right away (with Dev mode on,
 code hotloads without a restart; changed assets need one); `!git branch reset` goes back to the panel's Git branch.
 
 Run your game straight from a GitHub repository instead of uploading files. Set **Git repository** (`owner/repo`) and
@@ -230,6 +278,8 @@ avoids that when only its code changed. Your own code from GitHub hotloads with 
     next restart.
 - Anything that goes wrong at a start (sbox.game or Steam unreachable, a code format the egg doesn't know yet) runs the
   plain package that start, with the reason in the console.
+- Not for a game that s&box brings along itself (since November 2026: Sandbox and Flatgrass). It refuses a second project with the same
+  name, so those run as the published game, as without this setting. The same if s&box doesn't load the copy for any other reason.
 - Needs **Game update apply** other than `off` (that's what looks for new versions).
 
 | Command | What it does |
@@ -246,6 +296,23 @@ engine's own code is unaffected). `SBOX_DOTNET_AVX512=on` keeps AVX-512, `off` t
 Hotload costs the game thread 0.3-1 s each time (a full hotload), so it's best for code fixes, not for a game that
 publishes every few minutes. A game's own code must cope with being hotloaded (most do; new components added to a
 running scene only take effect at the next map or restart).
+
+## Games that need something special
+
+Every game is made differently. What the egg does about it on its own:
+
+- **"Server Full" with nobody on.** Some games never say how many players fit, and s&box then lets nobody in. The egg notices, restarts the server
+  once with room for 32 and remembers that for this game. **Max players** goes before it.
+- **Games that close servers they don't know.** A few games only run on servers their maker allowed. The console says so in the game's own words
+  ("This account is not authorized ..."), and the server is not started over and over again. Ask the maker of the game.
+- **Games that wait in their menu.** On a server nobody presses "Host". The egg sees that the game opened no server, looks through the game's scenes
+  for the one people play in (it has spawn points and notices when somebody joins) and opens the server with it. The console says which one and names the
+  others; **Host scene** takes another one, or `off`. In our tests some games then played as if a player had pressed "Host" (HOCKAOS, Grain & Glory),
+  others showed their menu to everybody who joined, or turned them away. If nothing in the scene notices a player who joins, it says that too: such a game may only
+  work when a player hosts it.
+- **Big games on a slow line.** When Steam stops sending the game's files part-way, the server starts again by itself and goes on from what has arrived,
+  up to five times.
+- **Clockwork.** Events that a game sends several times a second (the tick of its wires) are named once in the event log and then left out.
 
 ## Showing in the in-game server list
 
@@ -274,19 +341,19 @@ It is built to never hurt the live server:
 
 ## Catalog: pick games, maps and add-ons
 
-A page on the web port, **`http://<server address>:<web port>/catalog`**, signed in with your **MCP token** (it stays in
-that browser tab only). It needs **Web port** and **MCP token** set; **Catalog page** = false turns it off.
+A page on the web port, **`/catalog`** at the address of the moderator page (`!web` shows it). Sign in as an **admin of the moderator page**
+(a name with a `*` in **Moderators**), or with the **MCP token**, which then stays in that browser tab only. **Catalog page** = false turns it off.
 
-- **Games** and **Maps**: everything on sbox.game, searchable, sorted by popular, trending, newest or recently updated.
-  *Use this game* / *Use this map* sets it for the server.
-- **Workshop add-ons**: paste a Steam Workshop link or ID. The page shows its name and whether it is Public or Unlisted
-  (both load; private or friends-only items are skipped by s&box, so they are refused) and adds it to the server.
-- **sbox.game add-ons**: to browse. These are loaded by the game itself (for example Sandbox's spawn menu), not by the
-  server, so they can't be installed on the server from here.
+- **On top** what runs now, and what waits for the next start: *Restart now* (players are warned), *When nobody is on*, *Back to the panel's settings*.
+- **Ran on this server**: the games of the last weeks with their pictures, so going back is one tap. A game shows when it ran here, for how many
+  players, how long it loads, and whether it closed the server ("not authorized ...").
+- **Games** and **Maps**: everything on sbox.game with search, the most played first. Tap one to read about it, then *Use this game* / *Use this map*.
+- **Add-ons**: paste a Steam Workshop link or number. The page shows its name and whether it can be used; private or friends-only ones are left
+  out by s&box and refused here. What sbox.game calls add-ons is loaded by the game itself (Sandbox's spawn menu), not by the server.
 
 What you pick goes in `config/catalog.json` and is used **instead of** the panel's Game, Map and Workshop items (the
-Workshop items are added to yours) until you clear it. Changes apply at the next restart, or press *Apply: restart now*
-(players get the usual warnings) or *Apply when empty*. **Clear catalog picks** (or `!catalog clear`) goes back to the
+Workshop items are added to yours) until you clear it. Changes apply at the next restart, or press *Restart now*
+(players get the usual warnings) or *When nobody is on*. **Back to the panel's settings** (or `!catalog clear`) goes back to the
 panel settings exactly, including your own `config/workshop.json`. A game deployed from GitHub always wins over a
 catalog game. The console shows `[catalog]` at each start while picks are active.
 
@@ -326,6 +393,10 @@ With a **Web port** set, `http://<server ip>:<web port>/` shows a read-only stat
 map, players, s&box version, uptime) and `/status` gives the same as JSON for your website or Discord bot (any site may
 read it). No player names, IP addresses or settings are shown. Turn it off with **Status page** = false.
 
+Below it are two graphs, for the last day, week and month: how many players were on, and the lag (the longest pause of the game in
+each step, while somebody was on). `/status/history?h=24` (or `168`, `720`) gives them as JSON. **Graphs on the status page** = false
+leaves them out. They begin with the first start of this version: nothing was measured before.
+
 ## Server type presets
 
 **Server type preset** fills in settings you left at their default (anything you changed yourself wins; the console
@@ -355,8 +426,9 @@ console and the Discord alert, and restarts the server as before. `!crashes` lis
 **A game that stands still** (an endless loop in a script or add-on, two parts waiting for each other) doesn't crash: the
 server stays in the list, but nobody can play or join. The egg notices when the game hasn't finished a frame for
 **Restart a frozen server after (minutes)**, 5 by default, asks it once more, and restarts it when there is no answer. The
-report in `.supervisor/crashes/` says whether the game was busy (a loop) or waiting. Long loads don't count: it starts watching
-once the game has loaded.
+report in `.supervisor/crashes/` says whether the game was busy (a loop) or waiting, and what each of its threads was doing. Long
+loads don't count: it starts watching once the game has loaded. One known s&box problem on busy Linux servers, where its network code
+locks up and the log fills with `Pended ack` lines, never recovers: the egg recognises it and restarts after 90 seconds.
 
 **A game that doesn't load** leaves s&box running with nothing in it. The console then says `THE GAME DID NOT LOAD` with the
 reason s&box gave; for a project from GitHub or an upload that is mostly a missing compiled file (names ending in `_c`).
@@ -408,6 +480,9 @@ HTTP, so pick `read` unless you need more, and don't reuse a password from elsew
 | Lag watch | true | Time every frame, record stalls, profile repeated lag. |
 | Lag threshold (ms) | 250 | How long one frame must take to count as a stall. |
 | Discord alerts | true | Post new errors and lag reports to the Discord webhook (if set). |
+| Daily summary (Discord) | empty | A time such as `09:00`: the last 24 hours as a graph and a few lines, once a day. |
+| Event log | on | Write down everything that happens, by category and day: see [Event log](#event-log). `all`, `off`. |
+| Keep the event log (days) | 30 | Older days are deleted. |
 | Server type preset | custom | `custom`, `public`, `private`, `dev` or `event` (above). |
 | Git repository | empty | `owner/repo` or an https address; empty = off (the Game setting is used). |
 | Git mode | branch | `branch` or `release`. |
@@ -426,6 +501,12 @@ HTTP, so pick `read` unless you need more, and don't reuse a password from elsew
 | Git webhook secret | empty | Turns on deploy on push (16+ characters). |
 | Web port | empty | Port of an extra allocation for the status page, AI agents and the GitHub webhook; empty = off. |
 | Status page | true | Read-only status page and `/status` JSON on the web port. |
+| Graphs on the status page | true | Players and lag over the last day, week and month. |
+| Https for the web pages | auto | `auto` = https as soon as there is a certificate, `tunnel` = a free https address without a port or a domain, `off`: see [Https](#https). |
+| Cloudflare tunnel token | empty | For a tunnel with an address of your own. |
+| Web pages address (https) | empty | Only if a proxy of your own does the https: its address. |
+| Moderators (web page) | empty | Names and passwords for the [moderator page](#moderator-page) at `/mod` on the web port; `*` before a name = admin of the page. |
+| Live map | true | The world from above on the moderator page, and `!where`. |
 | MCP token | empty | Secret for AI agents (24+ characters). |
 | MCP access | read | `read`, `console` or `full`. |
 
@@ -454,6 +535,105 @@ All of this is for the text chat s&box itself shows; a game with a chat of its o
 - **Kick idle players after (minutes)**: off by default. `20` = always, `20 full` = only while the server is full or has one place left. A warning comes a minute before. Admins stay. Games that don't send the players' input to the server are left alone.
 - **Reserved places**: that many places stay free for admins and the SteamID64s you write behind the number.
 - **Moderation log on Discord**: a webhook of its own for all of this; empty = the webhook for alerts.
+
+### Moderator page
+
+A page for your moderators, in a browser or on a phone, without giving them access to the panel: **`http://<server ip>:<web port>/mod`**
+
+**The map** shows the world from above with everybody in it, twice a second. An arrow points the way a player looks, the line in front
+says how fast they move, the dots behind where they were. A hollow arrow is under a roof.
+- Tap a player to follow them and to open their card. Tap the ground for the coordinates and **Who was here?**: everybody who came that
+  close in the last hours, and what happened there.
+- **Look inside** takes the roof off above the player you follow, or cuts the world at any height: a floor plan with the walls.
+- **What else to show**: objects with their owner (choose a player and theirs light up), and where people spend their time.
+- **Back in time**: drag along the bar at the bottom, up to 24 hours back, and watch it again, also faster. The marks on it are reports,
+  bans, deaths and restarts. *Show on map* at a report or an event goes to that moment, and *Link* copies an address that opens
+  it for another moderator.
+
+A dedicated server has no graphics, so there are no pictures from the game: the map is felt out from above with rays, a piece at a time when
+somebody looks at it, a few thousandths of a second per frame at most. Nobody looking costs next to nothing. **Live map** = false turns it off.
+
+**Beside it**
+- **Players**: open reports first, then who is on, with health, speed and ping. The card has warn, mute, kick, ban, rename, a graph of
+  when they were here in the last 14 days, warnings, notes that only moderators see, what they did last, and what their public Steam page
+  says: how old the account is and whether Valve has banned it. *Tell us when they join* sends a word to the admins in the game and to Discord.
+- **Chat**, also the lines that were held back, and writing as the server.
+- **Events**: the [event log](#event-log), by category, player or word.
+- **Bans** and mutes. **Server**: graphs of players, lag, frame rate, processor, memory and network for a day, a week or a month.
+
+**How to set it up**
+1. Set a **Web port** (an extra allocation, TCP).
+2. **Moderators (web page)**: a name and a password for each, `anna:first long password, ben:second long password`. At least 12 characters each,
+   no commas or semicolons; ones that are easy to guess are refused. Everybody needs an own one: what they do is kept under that name.
+3. Restart. The console prints the address.
+
+A `*` before a name, `*chris:third long password`, makes an **admin of the page**: also restart the server (with the usual warning to the
+players), change the map, and read errors, crash reports, the console and who signed in. Nobody can type commands there, so a password
+that gets out is not worth the whole server. Moderators can't see any of that, and nobody can act against an admin of the server.
+Everything is in `.supervisor/bans-audit.jsonl`, shows in the console as `[mod]` and goes to the moderation log on Discord.
+A sign-in lasts 12 hours. Ten wrong passwords in ten minutes block that address for half an hour; where the panel hides the real
+address, signing in pauses for everybody after 300 wrong ones (who is signed in stays signed in). To take somebody out, delete the
+name and restart.
+
+The page should have https in front of it when it is used over the internet, otherwise a password can be read on the way: three ways are
+under [Https](#https), one of them is a single setting. The console says it too as long as there is none. With a https address every
+report on Discord has a link that opens the map at that moment.
+Games with a chat of their own don't show in the live chat. The chat is kept in `.supervisor/chat-log.jsonl` (about 1 MB, then it starts again)
+and in the event log.
+
+### What the game itself knows
+
+Games keep their own numbers about players. The egg finds them by what they are called (job, team, money, kills, level, the name somebody
+goes by in a roleplay game) and by whom they belong to, without anything in the game being made for it. You get them
+
+- on the moderator page: in the list, on a player's card, and the round ("Round 3, 2:31 left") beside the server's name. Switches like god mode
+  and noclip are marked in yellow. Admins of the page can open **Everything the game keeps about them**.
+- in the console: `!players`, `!who`, `!status`.
+- in commands: `!kick "John Doe"` finds a player by the name in the game too, and so does `!report` in chat.
+- in the event log: a new job, team or name, god mode and noclip on or off, and **odd gains**: money or points that grow ten times as much at once
+  as anybody's ever did on this server.
+
+In games with secret roles (Trouble in Terrorist Town, Murder) only admins of the page see roles and teams, and they are not in the event log.
+A game that keeps such things in a way of its own shows nothing; everything else works all the same.
+
+### Https
+
+Three ways, the first one that fits:
+
+1. **No domain, or no port to spare: a tunnel.** Set **Https for the web pages** to `tunnel` and restart. The server then opens a way out to
+   Cloudflare, who give it an address like `https://four-random-words.trycloudflare.com`. No account, no Web port. The address is a new one after
+   every start; `!web` shows it, and the moderation log on Discord gets it. Cloudflare calls these addresses a trial without any promise. For one
+   that stays, make a tunnel in your own Cloudflare account (Networks > Tunnels), put its token into **Cloudflare tunnel token** and give the tunnel
+   a public hostname with the service `http://localhost:<Web port>` (`http://localhost:8080` without a Web port). The program for it (cloudflared,
+   40 MB) comes from Cloudflare and is checked against their checksum. Some hosts don't allow tunnels: ask yours.
+2. **A certificate.** Put `fullchain.pem` and `privkey.pem` into the folder `certs` in the file manager. The Web port speaks https from then on,
+   under the name in the certificate, and still answers http: browsers are sent over. A renewed file is taken up while the server runs.
+3. **The panel's web server** (for whoever runs the machine). One block in nginx gives every server on the node a https address, for example
+   `https://27030.sbox.example.com/mod` for the Web port 27030:
+
+   ```nginx
+   server {
+       listen 443 ssl;
+       server_name ~^(?<webport>27\d\d\d)\.sbox\.example\.com$;          # only the ports you give out as web ports
+       ssl_certificate     /etc/letsencrypt/live/sbox.example.com/fullchain.pem;      # for *.sbox.example.com
+       ssl_certificate_key /etc/letsencrypt/live/sbox.example.com/privkey.pem;
+       location / {
+           proxy_pass http://203.0.113.5:$webport;       # the IP of the node's allocations
+           proxy_set_header Host $host;
+           proxy_set_header X-Forwarded-For $remote_addr;
+           proxy_set_header X-Forwarded-Proto https;
+       }
+   }
+   ```
+
+   Then fill in **Web pages address (https)** at each server. With Caddy it is `play.example.com { reverse_proxy 203.0.113.5:27030 }`.
+   Never put these pages under the panel's own name or in a folder of it: whoever owns a server could then act in the panel with the login of
+   anybody who opens the page. For the same reason every server gets a name of its own, as above.
+
+   On a machine where all servers are yours, a mount can hand the node's certificate to the server instead: a folder with both files, readable for
+   the servers' user, mounted read-only at `/certs`. Not with servers of other people: they could read the key.
+
+`!web` shows the addresses, until when the certificate is good and how the tunnel is doing; `!web log` what the tunnel said last.
 
 ## Bans
 
