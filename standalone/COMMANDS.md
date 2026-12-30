@@ -23,7 +23,7 @@ Type these in your panel's console. Anything **without** `!` still goes straight
 | `!where [player]` | Where a player is right now: place, health, speed, what they sit in, whether there is a roof over them. Without a name everybody. |
 | `!graph [hours]` | Players, frame rate, lag, processor and memory over the last 24 hours (or n) as small graphs in the console. |
 | `!summary [hours] [discord]` | The last 24 hours (or n) in a few lines: players, lag, restarts, moderation. `!summary discord` posts it on Discord now, with the graph as a picture; every day with **Daily summary (Discord)**. |
-| `!ban [here] <player> [time] [reason]` | Bans and kicks. The player is a name (quotes if it has spaces) or a SteamID64, also someone who left. Time: `30m`, `12h`, `7d`, `2w` or `forever` (the default). Example: `!ban "Bad Guy" 7d prop spam`. |
+| `!ban [here] <player> [time] [reason]` | Bans and kicks. The player is a name or a SteamID64, also someone who left. A name with spaces needs quotes when they are not on, or when somebody else is called like its first word. Time: `30m`, `12h`, `7d`, `2w` or `forever` (the default). Example: `!ban "Bad Guy" 7d prop spam`. |
 | `!unban [here] <SteamID64 or name>` | Lifts a ban. |
 | `!bans [words]` | Who is banned, until when, why and by whom. Words search the list. |
 | `!kick <player> [reason]` | Kicks a player who is on. |
@@ -604,7 +604,7 @@ name and restart.
 The page should have https in front of it when it is used over the internet, otherwise a password can be read on the way: three ways are
 under [Https](#https), one of them is a single setting. The console says it too as long as there is none. With a https address every
 report on Discord has a link that opens the map at that moment.
-Games with a chat of their own don't show in the live chat. The chat is kept in `.supervisor/chat-log.jsonl` (about 1 MB, then it starts again)
+Most games with a chat of their own show in it as well; `!game` says it when one doesn't. The chat is kept in `.supervisor/chat-log.jsonl` (about 1 MB, then it starts again)
 and in the event log.
 
 ### Several servers, one page
