@@ -1147,6 +1147,16 @@
             "field_type": "text"
         },
         {
+            "name": "Steam update posts",
+            "description": "Posts to the Discord webhook when Steam updates s&box or the dedicated server. own = only the branch this server runs (public unless you changed it), all = every branch (staging changes many times a day), off = none. The restart card still says when the server updated. Each server posts on its own, so with several servers keep it on one.",
+            "env_variable": "SBOX_BRANCH_POSTS",
+            "default_value": "own",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:own,all,off",
+            "field_type": "text"
+        },
+        {
             "name": "Discord alerts",
             "description": "true: with a Discord webhook set, new errors and lag reports (with the slowest code from the profiler) are posted there, batched, at most every 10 minutes.",
             "env_variable": "SBOX_ALERTS",
