@@ -29,7 +29,7 @@
     },
     "scripts": {
         "installation": {
-            "script": "#!/bin/bash\n# s&box downloads on the server's first start (SteamCMD), so the console shows the progress. This only prepares the folder.\nset -e\nmkdir -p /mnt/server/.supervisor /mnt/server/core/cfg /mnt/server/config\n[ -f /mnt/server/config/users.json ] || echo \"[]\" > /mnt/server/config/users.json   # admins (see README)\n[ -f /mnt/server/core/cfg/server.cfg ] || : > /mnt/server/core/cfg/server.cfg   # run at every boot (+exec server)\ncat > /mnt/server/README-sbox.txt <<'EOF'\ns&box dedicated server (Windows build under Wine), GameForge egg.\n- First start: SteamCMD downloads the server (several GB), anonymously unless STEAM_USER is set (s&box is free to\n  play). If Steam refuses an anonymous install, set STEAM_USER / STEAM_PASS (+ STEAM_AUTH for Steam Guard); after one\n  good sign-in SteamCMD keeps a token here, so the password/code aren't needed for updates.\n- Updates: checked every UPDATE_CHECK_SECONDS; players get 10/5/1 minute warnings, then the server updates and restarts.\n- Menu-only games: set \"Host scene\" (e.g. scenes/main.scene, or \"auto\") so the server opens a lobby after loading.\n- Settings file: core/cfg/server.cfg, one console command per line, run at every boot (\"Run server.cfg\" turns it off).\n- Extra launch settings: one per line in .supervisor/extra-args.txt.\n- Admins: config/users.json, e.g. [{\"SteamId\": \"7656119...\", \"Claims\": [\"kick\"], \"Name\": \"me\"}]. Claims are defined by\n  each game (it asks Connection.HasPermission); the file is reloaded when you save it. Scheduled jobs: .supervisor/schedule.txt.\n- Logs: .supervisor/server.log (game), .supervisor/supervisor.log (restarts, updates).\nEOF\necho \"install done: the server downloads s&box on its first start\"\n",
+            "script": "#!/bin/bash\n# s&box downloads on the server's first start (SteamCMD), so the console shows the progress. This only prepares the folder.\nset -e\nmkdir -p /mnt/server/.supervisor /mnt/server/core/cfg /mnt/server/config\n[ -f /mnt/server/config/users.json ] || echo \"[]\" > /mnt/server/config/users.json   # admins (see README)\n[ -f /mnt/server/core/cfg/server.cfg ] || : > /mnt/server/core/cfg/server.cfg   # run at every boot (+exec server)\ncat > /mnt/server/README-sbox.txt <<'EOF'\ns&box dedicated server (Windows build under Wine), GameForge egg.\n- First start: SteamCMD downloads the server (several GB), anonymously unless STEAM_USER is set (s&box is free to\n  play). If Steam refuses an anonymous install, set STEAM_USER / STEAM_PASS (+ STEAM_AUTH for Steam Guard); after one\n  good sign-in SteamCMD keeps a token here, so the password/code aren't needed for updates.\n- Updates: checked every UPDATE_CHECK_SECONDS; players get 10/5/1 minute warnings, then the server updates and restarts.\n- Games that wait in their menu: the server opens them by itself. \"!game next\" in the console tries another way.\n- Settings file: core/cfg/server.cfg, one console command per line, run at every boot (\"Run server.cfg\" turns it off).\n- Extra launch settings: one per line in .supervisor/extra-args.txt.\n- Admins: config/users.json, e.g. [{\"SteamId\": \"7656119...\", \"Claims\": [\"kick\"], \"Name\": \"me\"}]. Claims are defined by\n  each game (it asks Connection.HasPermission); the file is reloaded when you save it. Scheduled jobs: .supervisor/schedule.txt.\n- Logs: .supervisor/server.log (game), .supervisor/supervisor.log (restarts, updates).\nEOF\necho \"install done: the server downloads s&box on its first start\"\n",
             "container": "debian:bookworm-slim",
             "entrypoint": "bash"
         }
@@ -177,7 +177,7 @@
         },
         {
             "name": "Map",
-            "description": "Map package ident, for games that take one. Leave empty for the game's default.",
+            "description": "Map package ident (org.map from sbox.game), for games that take one. Empty: the game's own; a game that needs a map and names none (Trouble in Terrorist Town, DXRP) gets the most played one made for it. none: no map at all.",
             "env_variable": "SBOX_MAP",
             "default_value": "",
             "user_viewable": true,
@@ -307,12 +307,22 @@
         },
         {
             "name": "Host scene",
-            "description": "Many games wait in their menu and open no server by themselves. Empty: the egg then opens one with the scene people play in, which it finds itself. A scene of the game (e.g. scenes/main.scene) if that was the wrong one: the console lists them. off: leave the game in its menu.",
+            "description": "Many games wait in their menu and open no server by themselves. Empty: the egg finds out how the game does it, opens one, checks that players get in and tries another way if not (!game next does that by hand). A scene of the game (e.g. scenes/main.scene): always that one, the console lists them. off: leave the game in its menu.",
             "env_variable": "SBOX_HOST_SCENE",
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:128",
+            "field_type": "text"
+        },
+        {
+            "name": "Press Start",
+            "description": "Some games wait in a lobby until their host presses Start, and nobody sits at a server. The egg presses the game's own Start button: when a player types !start in chat, when a moderator does it on the web page, or this many seconds after the last player came (somebody alone: after 3 minutes). off: only when somebody asks for it.",
+            "env_variable": "SBOX_PRESS_START",
+            "default_value": "60",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:8",
             "field_type": "text"
         },
         {
@@ -477,12 +487,42 @@
         },
         {
             "name": "Moderators (web page)",
-            "description": "Name and password for each moderator, e.g. anna:first long password, ben:second long password (12 characters or more, no commas or semicolons). They sign in at http://<server ip>:<Web port>/mod, also on a phone: a live map of the world from above with everybody on it (and up to a day back), chat, reports, notes, warn, mute, kick, ban, the event log and graphs. No console, files or settings. A * in front makes an admin of that page, e.g. *chris:third long password: also restarts, the map, errors, crash reports and the console to read. Needs the Web port, or \"Https for the web pages\" = tunnel.",
+            "description": "Name and password for each moderator, e.g. anna:first long password, ben:second long password (12 characters or more, no commas or semicolons). They sign in at http://<server ip>:<Web port>/mod, also on a phone: a live map of the world from above with everybody on it (and up to a day back), chat, reports, notes, warn, mute, kick, ban, the event log and graphs. No console, files or settings. A * in front makes an admin of that page, e.g. *chris:third long password: also restarts, the map, errors, crash reports and the console to read. Needs the Web port, or \"Https for the web pages\" = tunnel. In a network: anna@rp+ttt:password = only on these servers.",
             "env_variable": "SBOX_MOD_PASSWORDS",
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:2000",
+            "field_type": "text"
+        },
+        {
+            "name": "Network key",
+            "description": "For several servers with one moderator page: the same secret on all of them, 24 or more letters and digits from a password generator. The main server is the one where \"Main server of the network\" stays empty; it needs a Web port or the tunnel, the others need neither.",
+            "env_variable": "SBOX_NET_KEY",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:128|regex:/^[A-Za-z0-9_\\-.~+\\/=]{24,}$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Main server of the network",
+            "description": "Empty on the main server. On the others: the address of its web pages, for example https://mods.example.com or http://1.2.3.4:8080. They connect to it by themselves.",
+            "env_variable": "SBOX_NET_MAIN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:200",
+            "field_type": "text"
+        },
+        {
+            "name": "Name in the network",
+            "description": "What this server is called there, short: rp, ttt, build. Moderators can be limited to servers with it: \"anna@rp+ttt:password\". Empty: made from the server name.",
+            "env_variable": "SBOX_NET_AS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:24|regex:/^[A-Za-z0-9-]+$/",
             "field_type": "text"
         },
         {

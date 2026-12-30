@@ -22,7 +22,7 @@ image or egg.
 ## Panel variables
 - **Game:** game or map, server name, max players, password, game server token, Workshop collection or items, s&box branch.
 - **Any game** ([details](COMMANDS.md#games-that-need-something-special)): a game that waits in its menu gets its server
-  opened by the egg, one that names no number of players gets 32 places instead of "Server Full", one that closes servers it doesn't know
+  opened by the egg, the way the game itself would do it, and the egg checks that players get in and tries another way if they don't; one that names no number of players gets 32 places instead of "Server Full", one that closes servers it doesn't know
   says so in the console. `!game` tells what works with yours.
 - **Admins:** SteamID64s written to the engine's `config/users.json`, with the permissions you choose.
 - **Map rotation:** a list of maps and how many hours each stays; the map changes only while nobody is on. `!maps` shows and changes it.
@@ -74,9 +74,11 @@ image or egg.
 - **Polite to Steam, sbox.game, GitHub and Discord:** rate limits respected, retries with growing waits.
 - **Fast downloads:** SteamCMD is kept on IPv4, where Steam's downloads are many times faster than over IPv6.
 - **Steam Guard in the console:** when Steam asks for a code, type `!guard 12345` in the console; no restart race.
-- **Moderator page** ([details](COMMANDS.md#moderator-page)): your moderators sign in on the web port, also from a phone, and see the world from
-  above with everybody in it, live and up to a day back, the chat, reports, notes and everything that happened; they can warn, mute, kick
+- **Moderator page** ([details](COMMANDS.md#moderator-page)): part of the server, nothing else to install. Your moderators sign in on the web port, also from a phone, and see the world from
+  above with everybody in it, live and up to a day back, the chat, reports, notes, everybody who was ever here and everything that happened; they can warn, mute, kick
   and ban, without access to the panel. Works with any game, and shows what the game itself keeps about a player: job, team, money, score, god mode.
+- **One page for all your servers** ([details](COMMANDS.md#several-servers-one-page)): the others connect to your main server by themselves, without a port of
+  their own. One sign-in, a list of your servers with players and reports, find a player or ban on all of them at once, and who may do what on which server.
 - **Https for these pages** ([details](COMMANDS.md#https)): a certificate in the file manager, a block for the panel's web server, or a free Cloudflare
   tunnel that needs no extra port at all.
 - **Event log** ([details](COMMANDS.md#event-log)): joins, chat, deaths, who built or took what, moderation, restarts, changed settings, lag:

@@ -12,7 +12,7 @@ Type these in your panel's console. Anything **without** `!` still goes straight
 |---|---|
 | `!help` | Lists every command. `!help profile` explains one. |
 | `!status` | Game, scene, s&box version, when it started, players, memory, what the server spends its time on, error and warning counts. |
-| `!game` | What this server can do with the game that runs: places, map, what the game keeps about players, its round, its own events and settings, and what to look out for. No addresses, no players: made to be sent on when you ask somebody for help. |
+| `!game [next\|start]` | What this server can do with the game that runs: places, map, what the game keeps about players, its round, its own events and settings, and what to look out for. No addresses, no players: made to be sent on when you ask somebody for help. `next`: the egg opened the server for this game and players only see an empty world: start again and do it another way. `start`: press the game's own Start button. |
 | `!perf` | Performance right now: frame rate and slow frames (from the lag watch), main thread time per category (Physics, Update, Network, UI...), memory, garbage collection. |
 | `!net` / `!net 10` | Connections with ping, quality and bandwidth. With seconds: which RPCs and synced values cost the most bandwidth over that time. |
 | `!profile` / `!profile 15` | Records a profiler capture (1-30 s, default 5) and lists the slowest code with source files. Saved as a `.sprof` file you can download from the Files tab. |
@@ -305,11 +305,25 @@ Every game is made differently. What the egg does about it on its own:
   once with room for 32 and remembers that for this game. **Max players** goes before it.
 - **Games that close servers they don't know.** A few games only run on servers their maker allowed. The console says so in the game's own words
   ("This account is not authorized ..."), and the server is not started over and over again. Ask the maker of the game.
-- **Games that wait in their menu.** On a server nobody presses "Host". The egg sees that the game opened no server, looks through the game's scenes
-  for the one people play in (it has spawn points and notices when somebody joins) and opens the server with it. The console says which one and names the
-  others; **Host scene** takes another one, or `off`. In our tests some games then played as if a player had pressed "Host" (HOCKAOS, Grain & Glory),
-  others showed their menu to everybody who joined, or turned them away. If nothing in the scene notices a player who joins, it says that too: such a game may only
-  work when a player hosts it.
+- **Games that wait in their menu.** On a server nobody presses "Host". The egg sees that the game opened no server and reads the game's own code to find
+  out how it does it, then does the same. In this order: the game's own Host button, the scene whose own component opens the server when it starts,
+  or a server of the egg's making in the scene that looks like the one people play in (it has spawn points and notices when somebody joins).
+  The console says which way it took, and the next start goes straight there.
+- **And it checks that players get in.** Somebody who stays for a minute and a half proves the way. When the game turns three players away, or four leave
+  again at once and nobody stays, the server starts once more with the next way, while nobody is on. `!game next` does that by hand, admins of the
+  moderator page find the ways under *What works with this game*, and the setting **Host scene** takes a scene, or `off`. What was learned is in
+  `.supervisor/host-ways.json`. Some games can only be hosted by a player: then the console says that nothing is left to try.
+- **Games that need a map:** some games start in an empty hall that a map is loaded into, and with the setting **Map** empty nobody can join (Trouble in Terrorist
+  Town) or players stand in nothing (DXRP). The egg notices, takes the map the game names itself, or the most played one made for it, and starts once more. The console says
+  which. Fill in **Map** for another one; `none` there means none at all.
+- **Nobody gets in:** when three players have left while the game was still loading for them and nobody has got in since the start, the console says so.
+- **Games that wait for their host to press Start.** Strategy and party games often open a lobby first, where the host begins the match, and here the host is
+  a server nobody sits at. The egg finds what the game's own Start button does and tells the players: when one of them types **`!start`** it presses it,
+  also 60 seconds after the last player came (somebody alone gets three minutes). **Press Start** takes other seconds, or `off` = only when somebody
+  asks. Moderators have a button for it on their page, the console has `!game start`. In our tests that brought matches of Globefront, Grain & Glory and
+  HOCKAOS to life on a server. Such games count the server as a player of its own, who does nothing.
+- **Open, but still in the menu.** A few games open a server and stay in their menu with it. The egg goes on to the scene people play in.
+- **A map that does nothing.** When **Map** is set and the game shows another one, or none, the console and `!game` say so.
 - **Big games on a slow line.** When Steam stops sending the game's files part-way, the server starts again by itself and goes on from what has arrived,
   up to five times.
 - **Clockwork.** Events that a game sends several times a second (the tick of its wires) are named once in the event log and then left out.
@@ -506,6 +520,9 @@ HTTP, so pick `read` unless you need more, and don't reuse a password from elsew
 | Cloudflare tunnel token | empty | For a tunnel with an address of your own. |
 | Web pages address (https) | empty | Only if a proxy of your own does the https: its address. |
 | Moderators (web page) | empty | Names and passwords for the [moderator page](#moderator-page) at `/mod` on the web port; `*` before a name = admin of the page. |
+| Network key | empty | [One page for several servers](#several-servers-one-page): the same secret on all of them. |
+| Main server of the network | empty | On the others: the address of the main server's page. |
+| Name in the network | empty | Short name of this server there, also for limits like `anna@rp`. |
 | Live map | true | The world from above on the moderator page, and `!where`. |
 | MCP token | empty | Secret for AI agents (24+ characters). |
 | MCP access | read | `read`, `console` or `full`. |
@@ -526,7 +543,9 @@ HTTP, so pick `read` unless you need more, and don't reuse a password from elsew
 
 ## Moderation
 
-All of this is for the text chat s&box itself shows; a game with a chat of its own handles that itself. Commands work in the panel console and, for admins with the `kick` permission, in the game chat.
+Commands work in the panel console and, for admins with the `kick` permission, in the game chat.
+
+**Games with a chat of their own** (Strike Force, for example) switch s&box's chat box off. The egg finds the call such a game sends its lines with and works with that chat: filter, mutes, `!report`, commands and the moderator page hear it, and what the server says (restarts, warnings, answers) is shown in it. The console says so at the start, `!game` says it under Chat, also when a game does it in a way the egg can't reach. A player always sees their own line, even when nobody else gets it.
 
 - **Chat filter** (`on` by default): lines with slurs or hate, also in disguise, and spam (the same line three times, more than 8 lines in 15 seconds) are not passed on. Only the writer is told. The third held-back line within 10 minutes mutes them for 10 minutes. Words people talk about, history for example, are fine in chat although they aren't as a name. Swearing counts if **Swearing in names counts too** is on, and so do **Your own forbidden name words**. `slurs`, `spam` or `off` for less.
 - **Mutes** (`!mute`) are for text. Voice goes past the server's rules: players can mute a voice for themselves by clicking the name in chat.
@@ -539,6 +558,8 @@ All of this is for the text chat s&box itself shows; a game with a chat of its o
 ### Moderator page
 
 A page for your moderators, in a browser or on a phone, without giving them access to the panel: **`http://<server ip>:<web port>/mod`**
+It is part of this server and starts with it: nothing else has to be installed or hosted. All it needs is a way in, a **Web port** or the
+[tunnel](#https), which needs no port.
 
 **The map** shows the world from above with everybody in it, twice a second. An arrow points the way a player looks, the line in front
 says how fast they move, the dots behind where they were. A hollow arrow is under a roof.
@@ -554,12 +575,17 @@ A dedicated server has no graphics, so there are no pictures from the game: the 
 somebody looks at it, a few thousandths of a second per frame at most. Nobody looking costs next to nothing. **Live map** = false turns it off.
 
 **Beside it**
-- **Players**: open reports first, then who is on, with health, speed and ping. The card has warn, mute, kick, ban, rename, a graph of
-  when they were here in the last 14 days, warnings, notes that only moderators see, what they did last, and what their public Steam page
-  says: how old the account is and whether Valve has banned it. *Tell us when they join* sends a word to the admins in the game and to Discord.
-- **Chat**, also the lines that were held back, and writing as the server.
+- **Players**: when the game waits for its host to press Start, a button that does it. Open reports first, then who is on, with health, speed and ping. *I'm on it* at a report shows the others that somebody takes care
+  of it, and a sound can tell you about new ones while you play. **Find** looks through everybody who was ever here, by any name they had or by SteamID.
+- **A player's card** has warn, mute, kick, ban, rename, a message only they see, a graph of when they were here in the last 14 days, warnings,
+  notes that only moderators see, what they did last, and what their public Steam page says: how old the account is and whether Valve has
+  banned it. *Tell us when they join* sends a word to the admins in the game and to Discord. The reasons your moderators write most are buttons.
+- **What led up to it**: with every warning, mute, kick and ban the chat of the ten minutes before and what the player did are kept
+  (`.supervisor/evidence/`, the last 500), also those from the console, the game or an automatic rule. Good to have when somebody complains weeks later.
+- **Chat**, also the lines that were held back, and writing as the server. **Between moderators** is a chat players never see.
 - **Events**: the [event log](#event-log), by category, player or word.
-- **Bans** and mutes. **Server**: graphs of players, lag, frame rate, processor, memory and network for a day, a week or a month.
+- **Bans** and mutes, with a search. **Server**: graphs of players, lag, frame rate, processor, memory and network for a day, a week or a month,
+  and how many of the people who came for the first time this week left at once or came back.
 
 **How to set it up**
 1. Set a **Web port** (an extra allocation, TCP).
@@ -568,7 +594,7 @@ somebody looks at it, a few thousandths of a second per frame at most. Nobody lo
 3. Restart. The console prints the address.
 
 A `*` before a name, `*chris:third long password`, makes an **admin of the page**: also restart the server (with the usual warning to the
-players), change the map, and read errors, crash reports, the console and who signed in. Nobody can type commands there, so a password
+players), change the map, open the game another way, see what each moderator did in the last 30 days, and read errors, crash reports, the console and who signed in. Nobody can type commands there, so a password
 that gets out is not worth the whole server. Moderators can't see any of that, and nobody can act against an admin of the server.
 Everything is in `.supervisor/bans-audit.jsonl`, shows in the console as `[mod]` and goes to the moderation log on Discord.
 A sign-in lasts 12 hours. Ten wrong passwords in ten minutes block that address for half an hour; where the panel hides the real
@@ -580,6 +606,35 @@ under [Https](#https), one of them is a single setting. The console says it too 
 report on Discord has a link that opens the map at that moment.
 Games with a chat of their own don't show in the live chat. The chat is kept in `.supervisor/chat-log.jsonl` (about 1 MB, then it starts again)
 and in the event log.
+
+### Several servers, one page
+
+With more than one server your moderators need only one page and one sign-in. One server is the **main one**: it has the page. The others connect to it by
+themselves, so they need no web port and no address.
+
+1. On the main server: a **Web port** or the [tunnel](#https), and **Moderators (web page)** as above.
+2. **Network key** on *every* server, the main one too: the same 24 or more letters and digits, from a password generator.
+3. **Main server of the network** on the *others*: the address of the main server's page, `https://mods.example.com` or `http://1.2.3.4:8080`. It stays
+   empty on the main server.
+4. **Name in the network** on each: something short, `rp`, `ttt`, `build`. Restart. The console says `[network] connected to the main server`.
+
+The name at the top of the page then opens the list of your servers, with who is on and how many reports are open. A new report on any of them is heard
+wherever you are. **Find** looks on all of them, a player's card says what your other servers know about them, a ban or its end can count for all of
+them at once (a server that is off gets it when it is back, within a week), and **Between moderators** is one chat for everybody.
+
+**Who may do what where** is written behind the name in **Moderators (web page)**:
+
+| | |
+|---|---|
+| `anna:password` | a moderator on every server |
+| `anna@rp+ttt:password` | only on these two; the others don't show |
+| `*chris:password` | an admin of the page on every server |
+| `ben@rp+*ttt:password` | a moderator on `rp`, an admin on `ttt` |
+
+What somebody does is written down on the server where it happened, under their name. Each message between the servers is signed with the key, so nobody on
+the way can give orders; with a `http://` address they could read along, so use https when the servers are not in the same place. Only the moderator page
+goes through the network, no console and no files. This works without a network as well: the same list of moderators on several servers, each with
+its own page and its **Name in the network**, lets everybody in only where their name says so.
 
 ### What the game itself knows
 
@@ -602,7 +657,8 @@ Three ways, the first one that fits:
 
 1. **No domain, or no port to spare: a tunnel.** Set **Https for the web pages** to `tunnel` and restart. The server then opens a way out to
    Cloudflare, who give it an address like `https://four-random-words.trycloudflare.com`. No account, no Web port. The address is a new one after
-   every start; `!web` shows it, and the moderation log on Discord gets it. Cloudflare calls these addresses a trial without any promise. For one
+   every start; `!web` shows it, and the moderation log on Discord gets it as soon as it opens. That can take a quarter of an hour: Cloudflare is slow
+   to publish new addresses at times. They call them a trial without any promise. For one
    that stays, make a tunnel in your own Cloudflare account (Networks > Tunnels), put its token into **Cloudflare tunnel token** and give the tunnel
    a public hostname with the service `http://localhost:<Web port>` (`http://localhost:8080` without a Web port). The program for it (cloudflared,
    40 MB) comes from Cloudflare and is checked against their checksum. Some hosts don't allow tunnels: ask yours.
